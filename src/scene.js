@@ -49,7 +49,7 @@ const CAMERA_Z = 9.5;
 const POINTS_VERT = /* glsl */ `
   attribute vec3 aFrom, aTo, aAltFrom, aAltTo;
   attribute float aSeed, aGroupFrom, aGroupTo, aRail;
-  uniform float uMix, uTime, uRotFrom, uRotTo, uScaleFrom, uScaleTo, uSize, uHot, uHotAmount, uHotSide, uPulseFrom, uPulseTo, uCalmFrom, uCalmTo, uEdge, uOpen;
+  uniform float uMix, uTime, uRotFrom, uRotTo, uScaleFrom, uScaleTo, uSize, uHot, uHotAmount, uHotSide, uPulseFrom, uPulseTo, uCalmFrom, uCalmTo, uEdge, uOpen, uEnter;
   uniform vec3 uOffFrom, uOffTo, uHolster, uRail, uPull;
   uniform vec2 uPx, uMouse, uRipple, uGrow, uFill;
   uniform float uGain, uRailLight, uRailIn, uAttract, uSteel, uGlow, uStarsOnText, uTextNdc;
@@ -162,6 +162,12 @@ const POINTS_VERT = /* glsl */ `
     // felt from well off to the side, but only by the stretch level with the pointer (the shape is an upright line)
     vec2 pull = toMouse / uPull.yz; // uPull and uRipple: see tune.js
     p.xy += toMouse / max(far, 0.001) * min(far * 0.9, uPull.x / pow(1.0 + dot(pull, pull), 1.5)) * uAttract;
+
+    // arriving: on the first visit the bees fly in from all around, each at its own moment, weaving as they come
+    // (fast at first, then settling: the cube of what is left of its flight)
+    float away = pow(1.0 - clamp((uEnter - aSeed * 0.35) / 0.65, 0.0, 1.0), 3.0);
+    p += away * 5.0 * vec3(sin(aSeed * 311.0), cos(aSeed * 173.0), sin(aSeed * 97.0));
+    p += sin(away * 3.14159265) * 0.12 * vec3(sin(uTime * 5.0 + aSeed * 60.0), cos(uTime * 4.0 + aSeed * 80.0), 0.0);
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
@@ -288,7 +294,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     vertexShader: POINTS_VERT,
     fragmentShader: POINTS_FRAG,
     uniforms: {
-      uMix: { value: 0 }, uTime: { value: 0 }, uSize: { value: 2 }, uGain: { value: 0 },
+      uMix: { value: 0 }, uTime: { value: 0 }, uEnter: { value: 1 }, uSize: { value: 2 }, uGain: { value: 0 },
       uRotFrom: { value: 0 }, uRotTo: { value: 0 }, uScaleFrom: { value: 1 }, uScaleTo: { value: 1 },
       uOffFrom: { value: new THREE.Vector3() }, uOffTo: { value: new THREE.Vector3() },
       uHot: { value: 0 }, uHotAmount: { value: 0 }, uHotSide: { value: 0 }, uPulseFrom: { value: 0 }, uPulseTo: { value: 0 }, uEdge: { value: 0 },
@@ -404,7 +410,9 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
   const angle = (shape, t) => (shape.spin ? t * 0.14 : shape.still ? 0 : Math.sin(t * 0.4) * TUNE.sway);
   const lerp = THREE.MathUtils.lerp;
 
+  let arrived = null; // when the first frame was drawn
   function frame(ms) {
+    arrived ??= ms;
     const t = still ? 0 : ms / 1000;
     current += (wanted - current) * 0.3;
     const seg = Math.min(Math.floor(current), SHAPES.length - 2);
@@ -428,6 +436,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     const at = (index) => [places[index][0], places[index][1] + (current - index) * page * stride * (SHAPES[index].rides ? 1 : SHAPES[index].inPlace ? 0 : 0.6)];
     u.uMix.value = mix;
     u.uTime.value = t;
+    u.uEnter.value = still ? 1 : Math.min(1, (ms - arrived) / (TUNE.enter * 1000));
     u.uGain.value = (small ? 0.26 : 0.066) * lerp(from.gain ?? 1, to.gain ?? 1, mix);
     // `crisp` shapes draw each point half a glyph wide, so nothing bleeds into the next cell
     u.uSize.value = lerp(from.crisp ? 1 : 2, to.crisp ? 1 : 2, mix);

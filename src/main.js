@@ -6,6 +6,8 @@ import { createScene } from './scene.js';
 import { TUNE, applyCss } from './tune.js';
 import { SHAPES } from './shapes.js';
 import { createFrameSwarm } from './frame-swarm.js';
+import { createRail, clamp01, scrollRange } from './rail.js';
+import { createJump } from './jump.js';
 import { FIGURES, drawFigure, FIGURE_W, FIGURE_H } from './figures.js';
 
 applyCss();
@@ -16,18 +18,14 @@ console.assert(sections.length === SHAPES.length, 'one shape per section');
 // sections whose text does not scroll but fades in and out where it stands: [index, text column]
 const inPlace = sections.flatMap((s, i) => (s.classList.contains('in-place') ? [[i, s.querySelector('.col')]] : []));
 const rail = document.getElementById('rail');
-const railText = rail.querySelector('pre');
-const railThumb = rail.querySelector('b');
-const railLabel = rail.querySelector('span');
-const ROW = 12; // px, matches #rail pre line-height
+const bar = createRail(rail, () => sections.map((s) => s.offsetTop));
+const updateJump = createJump(document.getElementById('jump')); // one link per section, in order
+let jumpOpen = false;
 
 const menu = [...document.querySelectorAll('#projects .index button')];
 let picked = -1; // the project the scroll is on, while the list is held
 
 let scene = null;
-let rows = 0, thumb = 0, railX = 0;
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const scrollRange = () => document.documentElement.scrollHeight - innerHeight;
 
 // Which section is centred, as a fraction: 2.5 = halfway from the 3rd to the
 // 4th. A section taller than the screen holds its whole number while you
@@ -46,74 +44,61 @@ function position() {
   return 0;
 }
 
-// The timeline runs once, like a CI pipeline, the first time it is reached:
-// each entry is queued, runs with its clock counting up, and passes, and the
-// line is laid down to the next. The last is still running, on the real clock.
+// The timeline runs like a CI pipeline, driven by the scroll while its section
+// is held on screen: each entry is queued, runs, and
+// passes, and the line is laid down to the next. The last is still running, on the real clock.
 const log = SHAPES.find((s) => s.entries), logAt = SHAPES.indexOf(log);
 const STARTED = new Date(2026, 3, 1); // at Siemens since 1 April 2026
-const span = (days) => { const m = Math.floor(days / 30.44); return m >= 12 ? `${Math.floor(m / 12)}y ${m % 12}m` : `${m}m ${Math.floor(days - m * 30.44)}d`; };
-const CLOCKS = [() => '', (f) => ` · ${Math.round(f * 4)}y`, (f) => ` · ${span(f * Math.max(0, (Date.now() - STARTED) / 864e5))}`];
-let ran = false;
+// from then to now, by the calendar; counting days works because it was the 1st of a month
+function since(now = new Date()) {
+  const m = (now.getFullYear() - STARTED.getFullYear()) * 12 + now.getMonth() - STARTED.getMonth();
+  return m >= 12 ? `${Math.floor(m / 12)}y ${m % 12}m` : `${m}m ${now.getDate() - 1}d`;
+}
+// both count up with the scroll; the one still running gets to the real time early (stageCount) and stays on it
+const CLOCKS = [() => '', (f) => ` · ${Math.round(f * 4)}y`, (f) => ` · ${since(new Date(+STARTED + Math.min(1, f / TUNE.stageCount) * (Date.now() - STARTED)))}`];
 function stage(k, state, text) {
   const pin = document.querySelectorAll('#pins .entry')[k], chip = pin.querySelector('em');
   pin.dataset.state = state;
   chip.textContent = text;
   chip.classList.toggle('current', state === 'running' || state === 'live');
 }
-function queuePipeline() {
-  scene.setRun(log.entries[0] + 1, 0, 0);
-  log.entries.forEach((_, k) => stage(k, 'queued', 'queued'));
-}
-function runPipeline() {
-  if (ran || !scene) return;
-  ran = true;
-  const E = log.entries, last = E.length - 1, t0 = performance.now();
-  const step = (now) => {
-    const run = TUNE.stageRun * 1000, travel = TUNE.stageTravel * 1000, per = run + travel;
-    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : now - t0;
-    const k = Math.min(last, Math.floor(t / per));       // the entry running now
-    const f = Math.min(1, (t - k * per) / run);          // how far through its run
-    const over = t >= last * per + run;
-    E.forEach((_, i) => {
-      if (i < k || (i === k && f === 1 && i < last)) stage(i, 'done', `done${CLOCKS[i](1)}`);
-      else if (i === k) stage(i, over ? 'live' : 'running', `running${CLOCKS[i](f)}`);
-      else stage(i, 'queued', 'queued');
-    });
-    // the line reaches from the entry that has run towards the next; 0.12 clears a dot
-    const g = Math.min(1, Math.max(0, (t - k * per - run) / travel));
-    const grown = over ? -1e3 : k < last ? E[k] + (E[k + 1] - E[k]) * g - 0.12 : E[last] - 0.3;
-    // the entry running breathes; one that has passed fills in, over a third of a second
-    const passed = k + (k < last ? Math.min(1, Math.max(0, (t - k * per - run) / 300)) : 0);
-    scene.setRun(grown, f < 1 || k === last ? k + 1 : 0, passed);
-    if (!over) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+// through: how far the scroll is through the held section, 0 to 1; beyond 1 the run is over
+function runPipeline(through) {
+  if (!scene) return;
+  const E = log.entries, last = E.length - 1;
+  if (through <= 0) {
+    scene.setRun(E[0] + 1, 0, 0);
+    return E.forEach((_, k) => stage(k, 'queued', 'queued'));
+  }
+  // stageRun and stageTravel share the scroll out: an entry's run against the line's reach to the next
+  const run = TUNE.stageRun * 1000, travel = TUNE.stageTravel * 1000, per = run + travel;
+  const t = through * (last * per + run);
+  const k = Math.min(last, Math.floor(t / per));       // the entry running now
+  const f = Math.min(1, (t - k * per) / run);          // how far through its run
+  const over = t >= last * per + run;
+  E.forEach((_, i) => {
+    if (i < k || (i === k && f === 1 && i < last)) stage(i, 'done', `done${CLOCKS[i](1)}`);
+    else if (i === k) stage(i, over ? 'live' : 'running', `running${CLOCKS[i](f)}`);
+    else stage(i, 'queued', 'queued');
+  });
+  // the line reaches from the entry that has run towards the next; 0.12 clears a dot
+  const g = Math.min(1, Math.max(0, (t - k * per - run) / travel));
+  const grown = over ? -1e3 : k < last ? E[k] + (E[k + 1] - E[k]) * g - 0.12 : E[last] - 0.3;
+  // the entry running breathes; one that has passed fills in
+  const passed = k + (k < last ? Math.min(1, Math.max(0, (t - k * per - run) / 300)) : 0);
+  scene.setRun(grown, f < 1 || k === last ? k + 1 : 0, passed);
 }
 
-// The rail's dots and section marks only change with the window size.
 function layout() {
-  const range = scrollRange();
-  rows = Math.floor(innerHeight / ROW) - 2;
-  // half the length a native thumb would have: it is a marker more than a handle
-  thumb = Math.max(3, Math.round((rows * innerHeight) / (range + innerHeight) / 2));
-  railX = innerWidth - rail.offsetWidth / 2;
-  const marks = new Set(sections.map((s) => Math.round((rows - thumb) * clamp01(s.offsetTop / range))));
-  railText.innerHTML = Array.from({ length: rows }, (_, r) => (marks.has(r) ? '<i>+</i>' : '·')).join('\n');
-  railThumb.style.height = `${thumb * ROW}px`;
+  bar.layout();
   update();
 }
 
-// The thumb slides by the pixel; moving it a whole glyph row at a time looked jumpy.
 function update() {
   const pos = position();
   scene?.setPosition(pos, (sections[1].offsetTop - sections[0].offsetTop) / innerHeight);
-  const y = (rows - thumb) * ROW * clamp01(scrollY / scrollRange());
-  railThumb.style.transform = `translateY(${y}px)`;
-  // no scrollbar until the page has been scrolled; then it fades in and the swarm sends bees over
-  if (scrollY > 0) rail.classList.add('on');
-  scene?.setThumb(railX, ROW + y, thumb * ROW, rail.classList.contains('on'));
-  rail.style.setProperty('--from', `${y}px`);
-  rail.style.setProperty('--to', `${y + thumb * ROW}px`);
+  const at = bar.update(sections[Math.round(pos)].dataset.label);
+  scene?.setThumb(at.x, at.top, at.height, at.on);
   // scrolling through the held list points at each project in turn, as the pointer would
   const held = sections[1].offsetHeight - innerHeight, through = (scrollY - sections[1].offsetTop) / held;
   const on = held > 0 && through > 0 && through < 1 ? Math.min(menu.length - 1, Math.floor(through * menu.length)) : -1;
@@ -122,22 +107,18 @@ function update() {
     menu.forEach((b, i) => b.classList.toggle('on', i === on));
     scene?.point(menu[on]?.dataset.open ?? null);
   }
-  if (Math.abs(pos - logAt) < 0.3) runPipeline();
-  railLabel.textContent = sections[Math.round(pos)].dataset.label;
-  railLabel.style.transform = `translateY(${y + ROW}px)`;
+  // where the section is not held (narrow screens, reduced motion) the run is simply over
+  const room = sections[logAt].offsetHeight - innerHeight;
+  runPipeline(room > 0 ? (scrollY - sections[logAt].offsetTop) / room : Infinity);
+  // the way back: once the foot of the page is reached a menu drops in, and stays
+  if (scrollY >= scrollRange() - 4) jumpOpen = true;
+  updateJump(Math.round(pos), jumpOpen);
   for (const [i, col] of inPlace) {
     const seen = clamp01(1.5 - Math.abs(pos - i) * 3.5);
     col.style.opacity = seen;
     col.style.visibility = seen ? 'visible' : 'hidden';
   }
 }
-
-function drag(e) {
-  const y = e.clientY - ROW - (thumb * ROW) / 2;
-  scrollTo({ top: clamp01(y / ((rows - thumb) * ROW)) * scrollRange(), behavior: 'instant' });
-}
-rail.addEventListener('pointerdown', (e) => { rail.setPointerCapture(e.pointerId); drag(e); });
-rail.addEventListener('pointermove', (e) => { if (rail.hasPointerCapture(e.pointerId)) drag(e); });
 
 // Pop-ups: one <dialog>, one <article data-pop> per thing you can open.
 // An article with a .figure gets a drawing built there by the pop-up's swarm.
@@ -190,7 +171,6 @@ document.fonts.load('500 16px "IBM Plex Mono"').finally(() => {
   try {
     scene = createScene(canvas, document.getElementById('pins'), document.querySelector('#projects .col'), openPop);
     rail.classList.add('bees');
-    queuePipeline();
   } catch {
     canvas.remove(); // no WebGL: the page is still all there, just without the cloud
   }

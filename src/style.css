@@ -11,7 +11,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html { background: var(--bg); }
-/* the home page draws its own scrollbar */
+/* the pages draw their own scrollbar (rail.js) */
 html.home { scrollbar-width: none; }
 html.home::-webkit-scrollbar { display: none; }
 
@@ -41,11 +41,11 @@ main { position: relative; z-index: 1; pointer-events: none; } /* so the cloud b
 #pins .quiet b { opacity: 0; }
 #pins .quiet:hover b { opacity: 1; }
 /* an entry of the deploy log, written beside its dot */
-#pins .entry b { margin-left: 30px; padding: 0; background: none; border: none; white-space: normal; width: 30rem; text-align: left; }
+#pins .entry b { margin-left: 30px; padding: 0; background: none; border: none; white-space: normal; width: 36rem; text-align: left; }
 .deploys strong, #pins .entry strong { font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
 .deploys em, #pins .entry em {
   font-style: normal; font-size: 0.6875rem; margin-left: 0.5em; padding: 0.15em 0.5em;
-  color: var(--dim); border: 1px solid var(--faint); vertical-align: 0.15em;
+  color: var(--dim); border: 1px solid var(--faint); vertical-align: 0.15em; white-space: nowrap;
 }
 .deploys em.current, #pins .entry em.current { color: var(--bg); background: var(--ink); border-color: var(--ink); }
 .deploys span, .deploys time, #pins .entry span, #pins .entry time {
@@ -61,9 +61,6 @@ main { position: relative; z-index: 1; pointer-events: none; } /* so the cloud b
   font-size: 0.75rem; letter-spacing: 0.08em; color: var(--dim); text-decoration: none;
 }
 .scroll-hint:hover, .scroll-hint:focus-visible { color: var(--ink); outline: 0; }
-.scroll-hint span { display: inline-block; animation: nudge 1.6s ease-in-out infinite; }
-@keyframes nudge { 50% { transform: translateY(0.35em); } }
-@media (prefers-reduced-motion: reduce) { .scroll-hint span { animation: none; } }
 
 /* an empty stretch between sections: room to watch the swarm travel */
 section + section { margin-top: 45vh; }
@@ -219,7 +216,7 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 /* project demos: <video class="demo" src="./media/x.mp4" muted loop autoplay playsinline> */
 .demo { display: block; width: 100%; margin-top: 1.6rem; border: 1px solid var(--faint); }
 
-/* the scrollbar: a column of glyphs, drawn by main.js */
+/* the scrollbar: a column of glyphs, drawn by rail.js */
 #rail {
   position: fixed; z-index: 2; top: 0; bottom: 0; right: 0;
   width: 2.25rem; padding-top: 12px;
@@ -274,7 +271,7 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 
 
 /* a project page: one column, set like a blog post */
-.post { width: min(40rem, 100% - 3rem); margin: 0 auto; padding: 4rem 0 8rem; }
+.post { width: min(40rem, 100% - 3rem); margin: 0 auto; padding: 2.7rem 0 8rem; }
 .post .crumb { font-size: 0.875rem; }
 /* the drawing breaks out wider than the text, and the swarm builds it on load */
 .post .art { display: block; width: min(52rem, 100vw - 3rem); height: 14rem; margin: 3rem 0 2.5rem 50%; transform: translateX(-50%); }
@@ -287,11 +284,81 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .post section, .post footer { display: block; min-height: 0; padding: 0; margin: 0; }
 .post section + section, .post footer { margin-top: 4.5rem; }
 .post h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.02em; margin-bottom: 1.3rem; }
-.post p { font-size: 1.0625rem; line-height: 1.85; color: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
+.post p { font-size: 1.0625rem; line-height: 1.85; color: var(--dim); }
 .post p + p { margin-top: 1.4rem; }
 .post .opening p:first-child { font-size: 1.15rem; line-height: 1.75; color: var(--ink); }
 .post footer { padding-top: 2.5rem; border-top: 1px solid var(--faint); }
 .post footer h2 { font-size: 0.9375rem; margin-bottom: 0.6rem; }
 .post footer p { font-size: 0.9375rem; line-height: 1.7; color: var(--dim); }
 .post footer .crumb { margin-top: 3rem; }
-@media (max-width: 800px) { .post .art { height: 9rem; margin-top: 2rem; } }
+/* the path at the top of a project page (page.js): it stays in reach, on a strip as wide as the screen */
+#path { position: sticky; top: 0; z-index: 1; padding: 1.3rem 0; font-size: 0.875rem; color: var(--dim); }
+#path::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--bg); }
+#path a { color: var(--dim); text-decoration: none; transition: color 0.25s; }
+#path a:is(:hover, :focus-visible) { color: var(--ink); }
+#path .last { position: relative; display: inline-block; }
+#path button { font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
+#path b { font-weight: 400; }
+#path i { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.15em; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#path .others {
+  position: absolute; top: 100%; left: -1rem; padding: 0.6rem 2.4rem 1rem 1rem; background: var(--bg);
+  opacity: 0; visibility: hidden; transform: translateY(-0.4rem); transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+#path .last:is(:hover, :focus-within) .others { opacity: 1; visibility: visible; transform: none; }
+#path .others a { display: block; padding: 0.2rem 0; }
+
+/* the next projects, as cards; as wide as the drawing at the top */
+.more { width: min(52rem, 100vw - 3rem); margin: 4rem 0 0 50%; transform: translateX(-50%); }
+.post .more h2 { margin-bottom: 1rem; }
+.more ul { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.more a { display: block; height: 100%; padding: 1.2rem; text-decoration: none; background: color-mix(in srgb, var(--tone) 5%, var(--bg)); transition: background 0.25s; }
+.more a:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--tone) 11%, var(--bg)); }
+.more canvas { display: block; width: 100%; height: 5.5rem; margin-bottom: 1.2rem; }
+.more strong { display: block; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.more span { display: block; margin-top: 0.4rem; font-size: 0.8125rem; line-height: 1.5; color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { #path i { animation: none; } #path .others { transition: none; } }
+
+#rail canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* a section's heading beside the thumb needs a margin to stand in */
+@media (max-width: 1500px) { .page #rail span { display: none; } }
+@media (max-width: 800px) { .post .art { height: 9rem; margin-top: 2rem; } .more ul { grid-template-columns: 1fr; } }
+
+/* the timeline holds on screen while the scroll runs its pipeline (main.js) */
+@media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+  #timeline { height: calc(100vh + var(--timeline-hold, 150vh)); }
+}
+
+/* arriving: the landing text fades up, a line at a time, as the swarm settles into the name (scene.js) */
+@media (prefers-reduced-motion: no-preference) {
+  #top .col > * { animation: arrive calc(var(--enter, 1.5s) * 0.6) ease-out both; animation-delay: calc(var(--enter, 1.5s) * 0.5); }
+  #top .col > :nth-child(n + 3) { animation-delay: calc(var(--enter, 1.5s) * 0.65); }
+  /* "scroll" comes last, once everything has settled, and keeps hopping so the eye lands on it */
+  #top .col > .scroll-hint {
+    animation: arrive 0.4s ease-out calc(var(--enter, 1.5s) * 1.6) both, hop 2.2s ease-out calc(var(--enter, 1.5s) * 1.6 + 0.4s) infinite;
+  }
+  @keyframes arrive { from { opacity: 0; transform: translateY(0.6rem); } }
+  @keyframes hop {
+    0%, 36%, 100% { transform: none; }
+    12% { transform: translateY(-0.55em); }
+    24% { transform: none; }
+    30% { transform: translateY(-0.2em); }
+  }
+}
+
+/* the menu that drops from the top once the foot of the page has been reached (jump.js); its links are tall and touch, so they are easy to point at */
+#jump {
+  position: fixed; top: 0; left: 50%; z-index: 2; display: flex; font-size: 0.875rem; color: var(--ink);
+  transform: translate(-50%, -110%); visibility: hidden; transition: transform var(--jump-drop, 0.7s) cubic-bezier(0.2, 0.8, 0.2, 1), visibility var(--jump-drop, 0.7s);
+}
+#jump.on { transform: translate(-50%, 0); visibility: visible; }
+.popped #jump { visibility: hidden; }
+#jump a { padding: 1.4rem 1.3rem var(--jump-tall, 2.6rem); color: var(--dim); text-decoration: none; transition: color 0.4s; }
+#jump a:hover, #jump a:focus-visible, #jump a[aria-current] { color: var(--ink); }
+#jump canvas { position: absolute; left: -40px; top: -40px; pointer-events: none; } /* MARGIN in jump.js */
+@media (max-width: 800px) { #jump a { padding-inline: 0.6rem; } }
+@media (prefers-reduced-motion: reduce) { #jump, #jump a { transition: none; } }
+
+/* where the menu's Timeline link lands: the end of the held section, a hair past it, with the pipeline already run */
+#timeline { position: relative; }
+#timeline-run { position: absolute; top: max(0px, 100% - 100vh + 4px); }

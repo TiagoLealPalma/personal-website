@@ -4,7 +4,7 @@
 // canvas; which one is drawn comes from <canvas class="art" data-art="...">.
 
 import { TAU, line, path, box, arc, sample } from './strokes.js';
-import { tone } from './tone.js';
+import { beeTone } from './tone.js';
 
 const arrow = (x1, y1, x2, y2) => {
   const a = Math.atan2(y2 - y1, x2 - x1), head = (turn) => line(x2, y2, x2 - Math.cos(a + turn) * 2.6, y2 - Math.sin(a + turn) * 2.6);
@@ -91,11 +91,13 @@ const ART = {
   ],
 };
 
-const W = 160, H = 48, CW = 5, CH = 9, RAMP = '.:-=+*x#%$', COUNT = 2600, FLIGHT = 1.1, STAGGER = 1.3;
+const W = 160, H = 48, RAMP = '.:-=+*x#%$', COUNT = 2600, FLIGHT = 1.1, STAGGER = 1.3;
 
-for (const canvas of document.querySelectorAll('canvas.art')) {
+// cell: the height of a glyph, in px
+export function drawArt(canvas, cell = 9) {
   const strokes = ART[canvas.dataset.art];
-  if (!strokes) continue;
+  if (!strokes) return;
+  const CH = cell, CW = (cell * 5) / 9;
   const ctx = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let width = 0, height = 0, bees = [];
@@ -136,11 +138,16 @@ for (const canvas of document.querySelectorAll('canvas.art')) {
     }
     ctx.font = `500 ${CH / 1.12}px "IBM Plex Mono", monospace`;
     ctx.textBaseline = 'top';
-    ctx.fillStyle = tone();
+    ctx.fillStyle = beeTone();
     for (const [key, n] of crowd) ctx.fillText(RAMP[Math.min(RAMP.length, n * 2) - 1], (key % 4096) * CW, Math.floor(key / 4096) * CH);
   }
 
   fit();
   addEventListener('resize', fit);
-  document.fonts.load('500 16px "IBM Plex Mono"').finally(() => requestAnimationFrame(frame));
+  // it is built when it comes into view, not before
+  new IntersectionObserver(([seen], eye) => {
+    if (!seen.isIntersecting) return;
+    eye.disconnect();
+    document.fonts.load('500 16px "IBM Plex Mono"').finally(() => requestAnimationFrame(frame));
+  }, { threshold: 0.3 }).observe(canvas);
 }
