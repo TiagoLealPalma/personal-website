@@ -7,21 +7,41 @@ export const TUNE = {
   // far off to the side they feel it, and how long a stretch of line gives way (world units)
   magnetForce: 0.045, magnetReach: 4, magnetSpan: 0.45,
   // the ripple that runs along the timeline when left alone
-  rippleSize: 0.03, rippleSpeed: 0.7,
+  rippleSize: 0.012, rippleSpeed: 0.4,
   // the server: brightness, where it stands (as a share of half the screen), size, how far it sways (radians)
   rackGain: 3, rackX: 0.3, rackScale: 1, sway: 0.32,
   // the timeline's first run, in seconds: how long each entry runs, and the line takes to reach the next
   stageRun: 1.1, stageTravel: 0.7,
+  // the bridge on the last screen: brightness, how far right it stands (0 centred, 1 hard against the edge),
+  // how far up the screen the far shore lies (0 the bottom, 1 the top), size
+  bridgeGain: 0.78, bridgeX: 0.4, horizon: 0.24, bridgeScale: 0.5,
+  // its steel and the far bank, which are only there to hang the lights on: how bright
+  steel: 3.3,
+  // its lights: how bright one is, how much of that its twinkling takes away at most, how many times
+  // brighter the odd glint is, and how much brighter the lights near the pointer are
+  lampGain: 14, twinkle: 0.5, glint: 2, pointerGlint: 0.6,
+  // their reflections on the water: how bright
+  glowGain: 30,
+  // its sea: how high the swell runs, and how fast it drifts
+  seaSize: 0.06, seaSpeed: 0.6,
+  // its stars: how many are lit across the whole sky (a screen shows about half; at most 240), how bright one is at rest,
+  // and how bright when it shines; how many seconds pass between one shining and the next; and how much
+  // of their light they keep behind the text column
+  stars: 130, starGain: 3.5, starGlint: 14, starEvery: 3, starsOnText: 0.5,
   // how long a moving bee's wake lingers: 0 none, towards 1 for ever
   trail: 0.94,
   // layout, in vh: the gap above "scroll", the top of the timeline's text, the gap above its last line
   hintGap: 14, timelineTop: 12, timelineFoot: 63,
+  // how much scrolling each project takes while the list is held on screen, in vh
+  menuStep: 10,
+  // how far down the screen the last section's text starts, in vh
+  contactTop: 20,
   // and in rem: the gap between the landing screen's lead and its links
   linksGap: 1.1,
 };
 
 // the ones the stylesheet reads, as custom properties
-const CSS = { hintGap: '--hint-gap', timelineTop: '--timeline-top', timelineFoot: '--timeline-foot', linksGap: '--links-gap' };
+const CSS = { hintGap: '--hint-gap', timelineTop: '--timeline-top', timelineFoot: '--timeline-foot', linksGap: '--links-gap', menuStep: '--menu-step', contactTop: '--contact-top' };
 export function applyCss() {
   for (const [key, name] of Object.entries(CSS)) document.documentElement.style.setProperty(name, `${TUNE[key]}${key === 'linksGap' ? 'rem' : 'vh'}`);
 }

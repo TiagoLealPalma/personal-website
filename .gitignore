@@ -3,3 +3,4 @@ dist
 .superpowers
 # raw screen recordings; the cuts the site uses are in public/media
 /screenrecording-*.mp4
+.claude

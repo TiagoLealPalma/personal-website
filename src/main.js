@@ -21,6 +21,9 @@ const railThumb = rail.querySelector('b');
 const railLabel = rail.querySelector('span');
 const ROW = 12; // px, matches #rail pre line-height
 
+const menu = [...document.querySelectorAll('#projects .index button')];
+let picked = -1; // the project the scroll is on, while the list is held
+
 let scene = null;
 let rows = 0, thumb = 0, railX = 0;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -111,6 +114,14 @@ function update() {
   scene?.setThumb(railX, ROW + y, thumb * ROW, rail.classList.contains('on'));
   rail.style.setProperty('--from', `${y}px`);
   rail.style.setProperty('--to', `${y + thumb * ROW}px`);
+  // scrolling through the held list points at each project in turn, as the pointer would
+  const held = sections[1].offsetHeight - innerHeight, through = (scrollY - sections[1].offsetTop) / held;
+  const on = held > 0 && through > 0 && through < 1 ? Math.min(menu.length - 1, Math.floor(through * menu.length)) : -1;
+  if (on !== picked) {
+    picked = on;
+    menu.forEach((b, i) => b.classList.toggle('on', i === on));
+    scene?.point(menu[on]?.dataset.open ?? null);
+  }
   if (Math.abs(pos - logAt) < 0.3) runPipeline();
   railLabel.textContent = sections[Math.round(pos)].dataset.label;
   railLabel.style.transform = `translateY(${y + ROW}px)`;

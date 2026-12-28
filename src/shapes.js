@@ -14,12 +14,14 @@ function mulberry32(a) {
   };
 }
 
-// parts: [weight, sampler(rnd) -> [x, y, z, group?]]. Points sharing a group
-// id light up together when that part of the shape is hovered.
+// parts: [weight, sampler(rnd) -> [x, y, z, group?, alt?]]. Points sharing a group
+// id light up together when that part of the shape is hovered; `alt` is a
+// second triple a point carries, for the shader to move it by.
 function build(n, seed, parts) {
   const rnd = mulberry32(seed);
   const total = parts.reduce((s, p) => s + p[0], 0);
-  const out = new Float32Array(n * 3), groups = new Float32Array(n);
+  const out = new Float32Array(n * 3), groups = new Float32Array(n), alt = new Float32Array(n * 3);
+  let moves = false;
   for (let i = 0; i < n; i++) {
     let pick = rnd() * total;
     let part = parts[parts.length - 1];
@@ -27,11 +29,13 @@ function build(n, seed, parts) {
       if (pick < p[0]) { part = p; break; }
       pick -= p[0];
     }
-    const [x, y, z, g = 0] = part[1](rnd);
+    const [x, y, z, g = 0, to] = part[1](rnd);
     out.set([x, y, z], i * 3);
+    alt.set(to ?? [x, y, z], i * 3);
+    moves ||= !!to;
     groups[i] = g;
   }
-  return { positions: out, groups };
+  return moves ? { positions: out, groups, alt } : { positions: out, groups };
 }
 
 const pickOf = (r, n) => Math.min(n - 1, Math.floor(r() * n));
@@ -229,12 +233,158 @@ function timeline(n) {
   return { positions, groups, alt };
 }
 
-function scatter(n) {
-  return build(n, 7, [[1, (r) => [(r() - 0.5) * 15, (r() - 0.5) * 9, (r() - 0.5) * 8]]]);
+// The Ponte 25 de Abril at night, as from the Lisbon docks: the near tower large on the
+// right, the deck running away to the left to the far tower, the south bank and Cristo
+// Rei on its hill. It is built in three dimensions, in metres, and seen through `see`, so
+// its proportions are the bridge's own. The steel is barely drawn; what carries it is its
+// lights, and scene.js keeps these moving:
+//  - LAMP: a light is a clutch of points, half of them on its core and the rest thrown
+//    round it as a halo, so it bleeds into the glyphs next to it. They share an alt:
+//    [seed, warmth, power], and twinkle together on the seed;
+//  - GLOW: a light's reflection, a streak down the water from under it: alt is [how far down the streak, warmth, power];
+//  - SEA: the far shore's waterline, and under it rows of swell that widen and thin out towards the reader;
+//  - STAR: a few, each a clutch of points on one glyph with four more round it, which show
+//    only when it shines: alt is [its turn to be switched on, seed, 0 its core / 1 the cross round it].
+export const SEA_Y = -2, SEA_DEPTH = 3.4;
+const SKY = 13, CLEAR = 1.8; // the stars start CLEAR above the far shore and go up to SKY
+export const STARS = 240;    // how many there are to switch on, across a sky wider than the screen
+const LAMP = 1, SEA = 2, STAR = 3, GLOW = 4;
+// The bridge: x along it from the near tower, y up from the water, z across it. The main span and
+// a side span, the deck and the depth of its truss, a tower's height, and half the deck's width.
+const MAIN = 1013, SIDE = 483, DECK = 70, TRUSS = 10, TALL = 190, HALF = 11;
+// The eye: where it stands, how far it is turned off the bridge's axis (radians), its focal length
+// in the shape's own units, and how far off the far shore is, which lands on SEA_Y.
+const EYE = [-700, 105, 350], TURN = 0.23, FOCAL = 24.4, SHORE = 2400;
+const depthOf = (x, z) => (x - EYE[0]) * Math.cos(TURN) - (z - EYE[2]) * Math.sin(TURN);
+const see = (x, y, z) => [ // mirrored, so that the bridge runs away to the left, clear of the text
+  (-FOCAL * ((x - EYE[0]) * Math.sin(TURN) + (z - EYE[2]) * Math.cos(TURN))) / depthOf(x, z),
+  SEA_Y + FOCAL * ((y - EYE[1]) / depthOf(x, z) + EYE[1] / SHORE),
+];
+const NEAR = depthOf(0, 0); // how far off the near tower is: sizes are told against it
+const beam = (a, b, weight) => line(...see(...a), ...see(...b), weight);
+// f(from, to) for each of n steps from a to b
+const run = (a, b, n, f) => Array.from({ length: n }, (_, i) => f(a + ((b - a) * i) / n, a + ((b - a) * (i + 1)) / n));
+const FROM = -330, TO = 1900; // the stretch of deck that is drawn: from off the right of the screen to where it lands
+const cableY = (x) => (x < 0 ? DECK + (TALL - DECK) * (1 + x / SIDE) ** 1.25
+  : x > MAIN ? DECK + (TALL - DECK) * (1 - (x - MAIN) / SIDE) ** 1.25
+    : DECK + 12 + (TALL - DECK - 12) * ((2 * x) / MAIN - 1) ** 2);
+const gap = (y) => 12 - (3 * y) / TALL; // half the gap between a tower's legs, which lean in
+const tower = (x) => [
+  ...[-1, 1].map((k) => beam([x, 0, k * gap(0)], [x, TALL, k * gap(TALL)], 5)),
+  ...[58, 82, 109, 136, 163, TALL].map((y) => beam([x, y, -gap(y)], [x, y, gap(y)], 2.5)),
+  // crossed braces, panel by panel, with the gap the deck goes through left open
+  ...[[12, 58], [82, 109], [109, 136], [136, 163], [163, TALL]].flatMap(([a, b]) => [-1, 1].map((k) => beam([x, a, -k * gap(a)], [x, b, k * gap(b)], 2.5))),
+  ...[0, 12].map((y) => beam([x, y, -20], [x, y, 20], 2)), ...[-20, 20].map((z) => beam([x, 0, z], [x, 12, z])), // its pier
+];
+const STEEL = [
+  ...tower(0), ...tower(MAIN),
+  ...[-1, 1].flatMap((k) => [
+    beam([FROM, DECK, k * HALF], [TO, DECK, k * HALF], 1.5), beam([FROM, DECK - TRUSS, k * HALF], [MAIN + SIDE, DECK - TRUSS, k * HALF]),
+    ...[[FROM, 0], [0, MAIN], [MAIN, MAIN + SIDE]].flatMap(([a, b]) => run(a, b, 24, (x1, x2) => beam([x1, cableY(x1), k * HALF], [x2, cableY(x2), k * HALF], 1.5))),
+    ...run(0, MAIN, 30, (_, x) => beam([x, DECK, k * HALF], [x, cableY(x), k * HALF], 0.5)).slice(0, -1),          // suspenders
+    ...[-SIDE / 2, MAIN + SIDE / 2, MAIN + SIDE].map((x) => beam([x, 0, k * HALF], [x, DECK - TRUSS, k * HALF])), // piers
+  ]),
+  ...run(FROM, MAIN + SIDE, 91, (x1, x2) => [0, 1].map((k) => beam([x1, DECK - TRUSS * k, HALF], [x2, DECK - TRUSS * (1 - k), HALF], 0.4))).flat(), // the truss, on the side that faces us
+];
+// Cristo Rei, beyond the bridge's far end: where it stands on screen, and a metre of it there (some two
+// and a half times what the eye would see, so that the glyphs can tell its pillars and its arms apart).
+// A tall plinth of pillars that lean in and meet in an arch, a platform, and the figure on it, arms out level.
+const CRISTO = see(2100, 110, 180), M = 0.022;
+const figure = (pts, weight = 4) => path(pts.map(([x, y]) => [CRISTO[0] + x * M, CRISTO[1] + y * M]), weight);
+// the far bank's skyline, in the shape's own units: low hills, then the high ground the bridge lands on
+// (the deck meets it at about -2.3) which carries on past Cristo Rei's own hill; and a ridge behind it
+const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+const low = (x) => SEA_Y + 0.34 + 0.1 * Math.sin(x * 0.7) + 0.06 * Math.sin(x * 1.9 + 1) + 0.03 * Math.sin(x * 4.3) + 0.37 * smooth((-1.5 - x) / 0.8) * smooth((x + 10) / 3);
+const bank = (x) => low(x) + (CRISTO[1] - low(CRISTO[0])) * Math.exp(-(((x - CRISTO[0]) / 1.4) ** 2));
+const ridge = (x) => SEA_Y + 0.55 + 0.12 * Math.sin(x * 0.33 + 2) + 0.05 * Math.sin(x * 0.9); // kept under the page's last line of text
+const LEFT = -34, WIDTH = 52; // what the shore, the sea and the sky span: wider than any screen
+const LAND = [
+  ...run(LEFT, LEFT + WIDTH, 400, (x1, x2) => line(x1, bank(x1), x2, bank(x2))),
+  ...run(LEFT, LEFT + WIDTH, 200, (x1, x2) => line(x1, ridge(x1), x2, ridge(x2), 0.35)).filter((_, k) => ridge(LEFT + (k * WIDTH) / 200) > bank(LEFT + (k * WIDTH) / 200) + 0.07),
+  // the anchorage the cables come down to, a block against the hillside
+  ...run(MAIN + SIDE, MAIN + SIDE + 60, 4, (x) => [-1, 1].map((k) => beam([x, 0, k * HALF], [x, DECK, k * HALF], 2))).flat(),
+  ...[-1, 1].flatMap((k) => [
+    ...figure([[k * 11, 0], [k * 7, 79]]), ...figure([[k * 8.7, 0], [k * 5.2, 72]]), ...figure([[k * 6.5, 0], [k * 3.5, 64], [0, 72]]), // a pillar, and its half of the arch
+    ...figure([[k * 3.5, 82], [k * 2.6, 101]]),                                                                                         // the robe
+  ]),
+  ...figure([[-9, 79], [9, 79], [9, 82], [-9, 82], [-9, 79]]), ...figure([[0, 72], [0, 79]]),                                           // the platform
+  ...figure([[0, 82], [0, 103]]), ...figure([[-13, 100], [13, 100]], 6), arc(CRISTO[0], CRISTO[1] + 106 * M, 2.4 * M, 0, TAU, 5),       // the figure, its arms, its head
+];
+// A light: [x, y, warmth (0 the page's ink, 1 gold), power, how far its halo reaches, the y of the
+// water under it, how long its reflection is, seed]. One on the bridge shrinks and dims with distance:
+// `fall` is how steeply, and steeper for those in a row, which close up as they recede.
+const lampRnd = mulberry32(11);
+const lamp = (x, y, z, power, reach = 0.07, fall = 2.2) => {
+  const k = NEAR / depthOf(x, z);
+  return [...see(x, y, z), 1, power * k ** fall, reach * k, see(x, 0, z)[1], 2.6 * k];
+};
+const seeded = (l) => [...l, lampRnd()];
+const LAMPS = [-1, 1].flatMap((k) => [
+  ...run(FROM, MAIN + SIDE, 79, (x) => lamp(x, cableY(x) + 2, k * HALF, 1.4)),                         // the necklace along each cable
+  ...run(FROM, TO, 74, (x) => lamp(x, DECK + 3, k * HALF, 0.5, 0.05)),                                  // the deck
+  ...[0, MAIN].flatMap((x) => [lamp(x, TALL + 6, k * gap(TALL), 3, 0.25, 1.2),                          // a tower's top, and the floodlights up its legs
+    ...run(20, TALL, 12, (y) => lamp(x, y, k * gap(y), 0.2, 0.04, 1.2))]),
+  lamp(MAIN + SIDE, DECK + 6, k * HALF, 2, 0.05, 1.2),                                                  // the anchorage
+]).map(seeded);
+// The town on the far bank, in clusters: [where, how wide, how bright, how many], one where the bridge
+// lands, one up Cristo Rei's hill, the rest wherever. Thick by the water, thin up the slope, and dimmer there.
+const TOWN = [
+  ...[[-2.7, 0.9, 1, 34], [CRISTO[0], 1.9, 0.8, 44], ...Array.from({ length: 16 }, () => [LEFT + lampRnd() * WIDTH, 0.4 + 1.4 * lampRnd(), 0.3 + 0.9 * lampRnd(), 10 + Math.floor(lampRnd() * 25)]),
+    [LEFT + WIDTH / 2, WIDTH / 2, 0.45, 90]].flatMap(([at, wide, bright, many]) => {
+    const warm = 0.3 + 0.7 * lampRnd();
+    return Array.from({ length: many }, () => {
+      const x = at + (lampRnd() + lampRnd() - 1) * wide, up = lampRnd() ** 1.4;
+      return [x, SEA_Y + 0.04 + up * 0.9 * (bank(x) - SEA_Y), Math.min(1, warm + 0.3 * lampRnd()), 0.7 * bright * (1 - 0.6 * up) * (0.3 + 0.7 * lampRnd()), 0.035, SEA_Y, 0.15 + 0.3 * bright];
+    });
+  }),
+  // Cristo Rei, lit pale from its foot: faint up the pillars, brightest on the figure, and a haze round that
+  ...[-1, 1].flatMap((k) => run(8, 78, 8, (y) => [CRISTO[0] + k * (8.8 - (3.2 * y) / 78) * M, CRISTO[1] + y * M, 0, 0.05 + (0.2 * y) / 78, 0.04, 0, 0])),
+  ...[[0, 86], [0, 93], [0, 106], [-11, 100], [-6, 100], [0, 100], [6, 100], [11, 100]].map(([x, y]) => [CRISTO[0] + x * M, CRISTO[1] + y * M, 0, 0.3, 0.03, 0, 0]),
+  ...Array.from({ length: 6 }, () => [CRISTO[0], CRISTO[1] + 96 * M, 0, 0.8, 0.3, 0, 0]),
+].map(seeded);
+// The stars: spread evenly but on no grid (a low-discrepancy sequence), in the order they are switched on,
+// and none behind the bridge. [x, y, turn (0 to 1), seed]
+const SKIES = [];
+for (let k = 1; SKIES.length < STARS; k++) {
+  const x = LEFT + WIDTH * ((k * 0.7548776662) % 1), y = SEA_Y + CLEAR + (SKY - CLEAR) * ((k * 0.569840291) % 1) ** 0.8;
+  if (x < -7 || y > SEA_Y + 4.3) SKIES.push([x, y, SKIES.length / STARS, (k * 0.381966) % 1]);
+}
+// one of a star's points: four across its glyph, then one in each glyph next to it, and round again
+const starPoint = (k) => {
+  const [x, y, turn, seed] = SKIES[k % STARS], part = Math.floor(k / STARS) % 8;
+  const [dx, dy] = part < 4 ? [(part % 2) - 0.5, Math.floor(part / 2) - 0.5] : [[-2, 0], [2, 0], [0, -2], [0, 2]][part - 4];
+  return [x + dx * 0.037, y + dy * 0.07, STAR, [turn, seed, part < 4 ? 0 : 1]];
+};
+function bridge(n) {
+  const off = (r) => r() + r() - 1, across = (r) => LEFT + r() * WIDTH;
+  const lit = (lamps) => (r) => {
+    const [x, y, warmth, power, reach, , , seed] = lamps[pickOf(r, lamps.length)], halo = r() < 0.5 ? 0.15 : 1;
+    return [x + off(r) * reach * halo, y + off(r) * reach * 1.6 * halo, 0, LAMP, [seed, warmth, power]];
+  };
+  const gleam = (lamps) => (r) => {
+    const [x, , warmth, power, , water, streak] = lamps[pickOf(r, lamps.length)], down = r() ** 1.5;
+    return [x + off(r) * 0.03, water - 0.03 - down * streak, 0, GLOW, [down, warmth, power]];
+  };
+  const positions = new Float32Array(n * 3), groups = new Float32Array(n), alt = new Float32Array(n * 3);
+  let i = 0;
+  const put = (points) => points.forEach(([x, y, group, to = [x, y, 0]]) => { positions.set([x, y, 0], i * 3); alt.set(to, i * 3); groups[i++] = group; });
+  // the steel and the land are laid down evenly along their lines, which keeps them thin; the lights are scattered
+  put(sample(STEEL, Math.floor(n * 0.28)));
+  put(sample(LAND, Math.floor(n * 0.05)));
+  put(Array.from({ length: Math.floor(n * 0.045) }, (_, k) => starPoint(k)));
+  const rest = build(n - i, 8, [
+    [LAMPS.length, lit(LAMPS)], [TOWN.length, lit(TOWN)], // a light gets the same share of points wherever it is
+    [150, gleam(LAMPS)], [140, gleam(TOWN.filter((l) => l[6] > 0))],
+    [170, (r) => [across(r), SEA_Y, 0, SEA]],                                                                            // the far shore
+    [640, (r) => [across(r), SEA_Y - SEA_DEPTH * ((1 + pickOf(r, 7)) / 7) ** 1.5, 0, SEA]],
+  ]);
+  positions.set(rest.positions, i * 3);
+  alt.set(rest.alt, i * 3);
+  groups.set(rest.groups, i);
+  return { positions, groups, alt };
 }
 
 // Where a shape sits on a wide screen, as [x, y, scale] in world units.
-const beside = (halfW) => [halfW * 0.3, 0, 1.12];        // right of the text, overlapping it
 // Top left, where a page title goes, snapped to the glyph grid (`glyph` is
 // the size of one glyph cell in world units; rows count up from the bottom).
 const banner = (halfW, halfH, glyph) => {
@@ -254,6 +404,8 @@ const margin = (halfW) => [-halfW * 0.84 + 0.3, 0.3, 1];
 //   solid   burnt in bright enough to be drawn in one chosen glyph (scene.js SOLID)
 //   calm    the points hold dead still, so nothing gives the swarm away
 //   attract the points lean towards the pointer, the more steeply the closer it is
+//   bridge  the bridge by night: its groups are lit and moved in the shader (see `bridge`),
+//           and it keeps its place on narrow screens too
 //   entries the y of each entry of a log that main.js lays down one entry at a time
 //   labels  parts you can point at: a box of `size` around `at` that lights
 //           up its `group` on hover, captioned with `text` (or, with `copy`,
@@ -273,5 +425,10 @@ export const SHAPES = [
     at: [0, y, 0], size: [0.5, 0.5], group: k + 1, side: 'right', entry: true, copy: `#timeline li:nth-child(${k + 1})`,
     ...(k > 0 && { pop: ['iscte', 'siemens'][k - 1] }),
   })) },
-  { make: scatter, place: beside, spin: true, labels: [] },
+  // to the right of the text, the far shore `TUNE.horizon` of the way up the screen. On a
+  // narrow screen it shrinks until the whole bridge fits, and sits in the middle.
+  { make: bridge, place: (halfW, halfH) => {
+    const s = Math.min(TUNE.bridgeScale, halfW / 6.5);
+    return [TUNE.bridgeX * (halfW - 6.5 * s), halfH * (2 * TUNE.horizon - 1) - SEA_Y * s, s];
+  }, still: true, crisp: true, bridge: true, overText: true, get gain() { return TUNE.bridgeGain; }, labels: [] },
 ];

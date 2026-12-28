@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SHAPES, RESERVE, HOLSTER, FILL } from './shapes.js';
+import { SHAPES, RESERVE, HOLSTER, FILL, SEA_Y, SEA_DEPTH, STARS } from './shapes.js';
 import { onTone } from './tone.js';
 import { TUNE } from './tune.js';
 
@@ -11,6 +11,7 @@ const FONT = '"IBM Plex Mono", ui-monospace, monospace';
 // three.js reads these as sRGB and the glyph shader writes them out linear,
 // so on screen they land darker: the background at about #010101.
 const BG = '#0a0a0b';
+const GOLD = '#ffd08a'; // (a sodium yellow, once darkened like BG) the bridge's lamps are drawn in this instead of the page's ink
 
 // Draws the glyphs into a strip, darkest to brightest by measured ink, so the
 // ramp is right for whatever font actually loaded.
@@ -51,12 +52,50 @@ const POINTS_VERT = /* glsl */ `
   uniform float uMix, uTime, uRotFrom, uRotTo, uScaleFrom, uScaleTo, uSize, uHot, uHotAmount, uHotSide, uPulseFrom, uPulseTo, uCalmFrom, uCalmTo, uEdge, uOpen;
   uniform vec3 uOffFrom, uOffTo, uHolster, uRail, uPull;
   uniform vec2 uPx, uMouse, uRipple, uGrow, uFill;
-  uniform float uGain, uRailLight, uRailIn, uAttract;
-  varying float vLight;
+  uniform float uGain, uRailLight, uRailIn, uAttract, uSteel, uGlow, uStarsOnText, uTextNdc;
+  uniform vec4 uLamp, uStar;
+  uniform vec2 uBridge, uSea;
+  varying float vLight, vWarm;
 
   vec3 rotY(vec3 p, float a) {
     float c = cos(a), s = sin(a);
     return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+  }
+
+  // The bridge by night (see \`bridge\` in shapes.js): where a point of it is right
+  // now, how brightly lit, and how much of that light is gold. \`mouse\` is the pointer, in the shape's own units.
+  vec3 bridge(vec3 p, vec3 alt, float group, vec2 mouse, out float light, out float warm) {
+    warm = 0.0;
+    light = uSteel;
+    if (group < 0.5) return p;
+    if (group < 1.5) { // a lamp (uLamp: see tune.js): it wavers at its own rate, never quite evenly, and now and then flares
+      float rate = 0.5 + 2.0 * fract(alt.x * 7.3);
+      float dip = 0.5 + 0.3 * sin(uTime * rate + alt.x * 40.0) + 0.2 * sin(uTime * rate * 2.7 + alt.x * 91.0);
+      float glint = pow(max(sin(uTime * (0.2 + 0.5 * fract(alt.x * 3.1)) + alt.x * 17.0), 0.0), 30.0);
+      vec2 d = (p.xy - mouse) / 1.5;
+      light = uLamp.x * alt.z * (1.0 - uLamp.y * dip) * (1.0 + uLamp.z * glint + uLamp.w * exp(-dot(d, d)));
+      warm = alt.y;
+      return p;
+    }
+    if (group > 3.5) { // a reflection: each glyph column of water has its own broken streak, running down it and dying away (alt.x: how far down it)
+      float own = fract(sin(floor(p.x / 0.073) * 12.9898) * 43758.5453);
+      float broken = smoothstep(0.0, 0.9, sin(p.y * (10.0 + 8.0 * own) + uTime * uSea.y * (0.5 + own) + own * 40.0));
+      light = uGlow * alt.z * exp(-alt.x * 2.5) * (0.15 + broken) * (0.4 + own);
+      warm = alt.y;
+      return p + vec3(uSea.x * 0.6 * sin(p.y * 12.0 + uTime * uSea.y), 0.0, 0.0); // swaying with the swell
+    }
+    if (group > 2.5) { // a star (uStar: how many are lit, at rest, shining, seconds between its shinings): still and
+      // faint, but once in a long while, each in its own time, it swells, holds a moment and fades, throwing a cross
+      float since = fract(uTime / (uStar.w * (0.6 + 0.8 * fract(alt.y * 7.3))) + alt.y) * uStar.w * (0.6 + 0.8 * fract(alt.y * 7.3));
+      float shine = smoothstep(0.0, 1.5, since) * (1.0 - smoothstep(2.5, 5.0, since)) * step(0.001, uStar.z);
+      light = step(alt.x * ${STARS}.0, uStar.x) * mix(uStar.y * (1.0 - alt.z), uStar.z * mix(1.0, 3.0 * shine, alt.z), shine);
+      return p;
+    }
+    // the sea: the horizon holds still; below it the swell drifts in as broken dashes, fainter the nearer the reader
+    float near = (${SEA_Y.toFixed(1)} - p.y) / ${SEA_DEPTH.toFixed(1)};
+    float swell = p.x * (1.6 - near) + p.y * 5.0 - uTime * uSea.y;
+    light = near > 0.0 ? (2.4 - 1.4 * near) * smoothstep(-0.4, 0.8, sin(swell)) : 0.55;
+    return p + step(0.001, near) * uSea.x * vec3(0.0, sin(swell), 0.0);
   }
 
   void main() {
@@ -90,6 +129,9 @@ const POINTS_VERT = /* glsl */ `
     vec3 edge = vec3(uEdge, 0.0, 0.0);
     vec3 a = rotY(mix(aFrom, altFrom + edge * step(9.5, aGroupFrom), max(beatFrom * wave, openFrom)), uRotFrom);
     vec3 b = rotY(mix(aTo, altTo + edge * step(9.5, aGroupTo), max(beatTo * wave, openTo)), uRotTo);
+    float litFrom = 1.0, litTo = 1.0, warmFrom = 0.0, warmTo = 0.0;
+    if (uBridge.x > 0.5) a = bridge(aFrom, aAltFrom, aGroupFrom, (uMouse - uOffFrom.xy) / uScaleFrom, litFrom, warmFrom);
+    if (uBridge.y > 0.5) b = bridge(aTo, aAltTo, aGroupTo, (uMouse - uOffTo.xy) / uScaleTo, litTo, warmTo);
 
     // Bees: each takes off at its own moment, so the swarm strings out into
     // a stream between the shape it leaves and the one it builds further down.
@@ -142,7 +184,11 @@ const POINTS_VERT = /* glsl */ `
       : mix(aGroupFrom > 0.5 ? 0.6 : 0.3, 1.0, smoothstep(uGrow.x - 0.06, uGrow.x + 0.02, aFrom.y));
     float laidTo = aGroupTo > 9.5 ? 1.0 : aGroupTo > ${FILL}.5 ? clamp(uFill.y - (aGroupTo - ${FILL}.0 - 1.0), 0.0, 1.0)
       : mix(aGroupTo > 0.5 ? 0.6 : 0.3, 1.0, smoothstep(uGrow.y - 0.06, uGrow.y + 0.02, aTo.y));
-    vLight *= mix(laidFrom, laidTo, m);
+    vLight *= mix(laidFrom, laidTo, m) * mix(litFrom, litTo, m);
+    vWarm = mix(warmFrom, warmTo, m);
+    // stars behind the text column are turned down: at full light they read as stray full stops in it
+    float star = mix(uBridge.x * step(2.5, aGroupFrom) * step(aGroupFrom, 3.5), uBridge.y * step(2.5, aGroupTo) * step(aGroupTo, 3.5), m);
+    vLight *= mix(1.0, mix(uStarsOnText, 1.0, smoothstep(uTextNdc, uTextNdc + 0.12, gl_Position.x / gl_Position.w)), star);
 
     // A few bees leave their shape once the page has been scrolled (uRailIn
     // runs 0 to 1) and become the scrollbar's thumb, strung along it straight
@@ -158,32 +204,35 @@ const POINTS_VERT = /* glsl */ `
       gl_PointSize = mix(uSize, 2.0, k);
       // over uGain: the thumb looks the same whatever shape the rest are in
       vLight = mix(vLight, uRailLight / uGain * (0.5 + fract(aSeed * 13.7)) * mix(1.0, 0.5, stray), k);
+      vWarm *= 1.0 - k;
     }
   }
 `;
 
 const POINTS_FRAG = /* glsl */ `
   uniform float uGain;
-  varying float vLight;
-  void main() { gl_FragColor = vec4(vec3(vLight * uGain), 1.0); }
+  varying float vLight, vWarm;
+  // green carries the share of the light that is gold
+  void main() { gl_FragColor = vec4(vLight * uGain, vLight * uGain * vWarm, 0.0, 1.0); }
 `;
 
 const ASCII_FRAG = /* glsl */ `
   uniform sampler2D tScene, tAtlas;
   uniform vec2 uCell, uRes;
   uniform float uCount, uSlots, uSolid, uTextEdge, uTextFade;
-  uniform vec3 uBg, uInk;
+  uniform vec3 uBg, uInk, uGold;
   void main() {
     vec2 cell = floor(gl_FragCoord.xy / uCell);
     vec2 inCell = fract(gl_FragCoord.xy / uCell);
-    float lum = min(texture2D(tScene, (cell + 0.5) * uCell / uRes).r, 1.0);
+    vec2 lit = texture2D(tScene, (cell + 0.5) * uCell / uRes).rg;
+    float lum = min(lit.r, 1.0);
     lum = pow(lum, 0.8);
     float idx = min(floor(lum * uCount), uCount - 1.0);
     if (uSolid > 0.5 && lum > 0.85) idx = uCount; // a shape burnt solid, in the glyph chosen for it
     float glyph = texture2D(tAtlas, vec2((idx + inCell.x) / uSlots, inCell.y)).r;
     // the cloud runs behind the text column, turned down so the text stays readable
     float behindText = mix(1.0 - 0.8 * uTextFade, 1.0, smoothstep(uTextEdge * 0.7, uTextEdge * 1.3, gl_FragCoord.x));
-    gl_FragColor = vec4(mix(uBg, uInk, glyph * (0.4 + 0.6 * lum) * behindText), 1.0);
+    gl_FragColor = vec4(mix(uBg, mix(uInk, uGold, clamp(lit.g / max(lit.r, 0.001), 0.0, 1.0)), glyph * (0.4 + 0.6 * lum) * behindText), 1.0);
   }
 `;
 
@@ -196,8 +245,8 @@ const TRAIL_FRAG = /* glsl */ `
   void main() {
     vec2 uv = gl_FragCoord.xy / uSize;
     // the small subtraction lets 8-bit values actually reach zero
-    float wake = max(texture2D(tBefore, uv).r * uKeep - 0.004, 0.0);
-    gl_FragColor = vec4(vec3(max(texture2D(tNow, uv).r, wake)), 1.0);
+    vec2 wake = max(texture2D(tBefore, uv).rg * uKeep - 0.004, 0.0);
+    gl_FragColor = vec4(max(texture2D(tNow, uv).rg, wake), 0.0, 1.0);
   }
 `;
 
@@ -247,6 +296,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
       uCalmFrom: { value: 0 }, uCalmTo: { value: 0 },
       uRail: { value: new THREE.Vector3(2, 0, 0) }, uPx: { value: new THREE.Vector2() }, uRailLight: { value: 0 }, uRailIn: { value: 0 },
       uMouse: { value: new THREE.Vector2() }, uAttract: { value: 0 }, uGrow: { value: new THREE.Vector2(-1e3, -1e3) }, uFill: { value: new THREE.Vector2(99, 99) }, uPull: { value: new THREE.Vector3() }, uRipple: { value: new THREE.Vector2() },
+      uBridge: { value: new THREE.Vector2() }, uSea: { value: new THREE.Vector2() }, uLamp: { value: new THREE.Vector4() }, uSteel: { value: 1 }, uGlow: { value: 1 }, uStar: { value: new THREE.Vector4() }, uStarsOnText: { value: 1 }, uTextNdc: { value: -1 },
     },
     blending: THREE.AdditiveBlending, depthTest: false, transparent: true,
   });
@@ -279,7 +329,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
       tScene: { value: target.texture }, tAtlas: { value: glyphAtlas(cw, ch) },
       uCell: { value: new THREE.Vector2(cw, ch) }, uRes: { value: new THREE.Vector2() },
       uCount: { value: [...GLYPHS].length }, uSlots: { value: [...GLYPHS].length + 1 }, uSolid: { value: 0 }, uTextEdge: { value: 1 }, uTextFade: { value: 1 },
-      uBg: { value: new THREE.Color(BG) }, uInk: { value: new THREE.Color() },
+      uBg: { value: new THREE.Color(BG) }, uInk: { value: new THREE.Color() }, uGold: { value: new THREE.Color(GOLD) },
     },
     depthTest: false,
   });
@@ -309,9 +359,10 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     // narrow screens: every shape sits small behind the text
     const perUnit = h / page; // CSS px per world unit
     const glyph = { w: cw / dpr / perUnit, h: ch / dpr / perUnit };
-    places = SHAPES.map((s) => (wide ? s.place(halfW, halfH, glyph) : [0, 0, Math.max(0.45, camera.aspect * 0.95)]));
+    places = SHAPES.map((s) => (wide || s.bridge ? s.place(halfW, halfH, glyph) : [0, 0, Math.max(0.45, camera.aspect * 0.95)]));
     textEdgeCss = wide ? textColumn.getBoundingClientRect().right : 0;
     asciiMat.uniforms.uTextEdge.value = Math.max(1, textEdgeCss * (canvas.width / w));
+    cloudMat.uniforms.uTextNdc.value = wide ? (textEdgeCss / w) * 2 - 1 : -2;
   }
   resize();
   addEventListener('resize', resize);
@@ -320,6 +371,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
   addEventListener('pointermove', (e) => {
     mouse.x = (e.clientX / innerWidth) * 2 - 1;
     mouse.y = (e.clientY / innerHeight) * 2 - 1;
+    mouse.seen = true;
   });
 
   /* the parts you can point at */
@@ -394,6 +446,15 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     // the pointer in world units, trailed a little so the bees are seen to follow it
     u.uMouse.value.x += ((mouse.x * page * camera.aspect) / 2 - u.uMouse.value.x) * 0.25;
     u.uMouse.value.y += ((-mouse.y * page) / 2 - u.uMouse.value.y) * 0.25;
+    u.uBridge.value.set(from.bridge ? 1 : 0, to.bridge ? 1 : 0);
+    u.uSea.value.set(TUNE.seaSize, TUNE.seaSpeed);
+    // the lamps answer the pointer only once there is one, and not where motion is unwelcome
+    u.uLamp.value.set(TUNE.lampGain, TUNE.twinkle, TUNE.glint, mouse.seen && !still ? TUNE.pointerGlint : 0);
+    u.uSteel.value = TUNE.steel;
+    u.uGlow.value = TUNE.glowGain;
+    // a star's own cycle is long enough that, of all those lit, one shines every `starEvery` seconds; never where motion is unwelcome
+    u.uStar.value.set(TUNE.stars, TUNE.starGain, still ? 0 : TUNE.starGlint, TUNE.starEvery * Math.max(1, TUNE.stars));
+    u.uStarsOnText.value = TUNE.starsOnText;
     u.uRotFrom.value = angle(from, t);
     u.uRotTo.value = angle(to, t);
     u.uScaleFrom.value = places[seg][2];
