@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donna, by Tiago Palma</title>
+  <meta name="description" content="An assistant that puts email, calendar and tasks behind one conversation.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body class="page">
+  <article class="post">
+    <p class="crumb"><a href="../index.html#projects">Tiago Palma / projects</a></p>
+    <canvas class="art" data-art="donna" aria-hidden="true"></canvas>
+    <header>
+      <h1>Donna</h1>
+      <p class="lead">An assistant that puts email, calendar and tasks behind one conversation.</p>
+      <p class="visit"><a href="https://github.com/TiagoLealPalma/Donna-ai">Source on GitHub</a></p>
+    </header>
+
+    <video src="../media/donna.mp4" muted loop autoplay playsinline></video>
+
+    <section class="opening">
+      <p>Reading and sorting email, drafting replies, booking meetings, keeping track of what is due: a large part of a working day goes on coordination. The tools for it do not talk to each other, and none of them helps decide what to do next.</p>
+      <p>Donna connects to a Gmail or Outlook account and puts the inbox, the calendar and a task list behind one chat. You ask in plain language; it drafts, schedules and sorts.</p>
+    </section>
+    <section>
+      <h2>It has to see everything at once</h2>
+      <p>An email is only urgent in context. So every request carries the user&#x27;s live situation with it: recent unread email, open tasks, the next 28 days of calendar, their preferences and their working hours.</p>
+      <p>That is what lets it say &quot;you have a meeting about this tomorrow, so this email matters today&quot;.</p>
+    </section>
+    <section>
+      <h2>One model is either too slow or too weak</h2>
+      <p>A plain question should come back fast. Rescheduling a week of meetings needs more thought. The server decides per request: simple questions go to a fast model, scheduling and bulk actions to a stronger one.</p>
+    </section>
+    <section>
+      <h2>It never acts on its own</h2>
+      <p>Drafts are read before they are sent. Events it suggests wait apart from the real calendar until they are confirmed. Deleting needs an explicit yes. The assistant proposes and the person decides, every time.</p>
+    </section>
+    <section>
+      <h2>Two mail providers, one inbox</h2>
+      <p>Gmail and Outlook both connect through OAuth, so no password is ever stored, and the tokens that stand in for one are encrypted at rest.</p>
+    </section>
+    <section>
+      <h2>Suggestions that are not noise</h2>
+      <p>Donna raises things without being asked: an email from three days ago that looks time-sensitive, a meeting in two hours with no agenda. Unfiltered, that turns into nagging. Suggestions are screened so newsletters and weak guesses never surface, and each one links straight to the thing it is about.</p>
+    </section>
+    <section>
+      <h2>Still missing</h2>
+      <p>Attachments, recurring events, search across email, calendar invitations, and a layout for phones.</p>
+    </section>
+    <footer>
+      <h2>Built with</h2>
+      <p>Python and Django on the server, React, Vite and Tailwind in the browser, nginx in front, OpenAI models behind.</p>
+      <p class="crumb"><a href="../index.html#projects">Back to the projects</a></p>
+    </footer>
+  </article>
+  <script type="module" src="/src/page.js"></script>
+</body>
+</html>

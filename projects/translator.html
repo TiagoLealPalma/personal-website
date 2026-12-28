@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game translation layer, by Tiago Palma</title>
+  <meta name="description" content="A Unity game that changes language while it runs, from one spreadsheet of phrases.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body class="page">
+  <article class="post">
+    <p class="crumb"><a href="../index.html#projects">Tiago Palma / projects</a></p>
+    <canvas class="art" data-art="translator" aria-hidden="true"></canvas>
+    <header>
+      <h1>Game translation layer</h1>
+      <p class="lead">A Unity game that changes language while it runs, from one spreadsheet of phrases.</p>
+      <p class="visit"><a href="https://github.com/TiagoLealPalma/Translation-And-Canva-Modules-Fire-at-the-Campsite">Source on GitHub</a></p>
+    </header>
+
+    <section class="opening">
+      <p>This is a translation layer I wrote for Fire at the Campsite, a game on Steam. The people building screens should not have to think about languages, and adding a language should not mean touching code.</p>
+      <p>Every phrase lives in one spreadsheet: the first row names the languages, and each row after it is one phrase in all of them. The sample in the repository carries English, Japanese, Portuguese, Russian and French.</p>
+    </section>
+    <section>
+      <h2>No keys to keep track of</h2>
+      <p>Most translation systems give every phrase an identifier, and the screens are built out of identifiers. Here a label is written in plain English in the Unity editor and marked as translatable. The English text is what finds its row in the spreadsheet.</p>
+      <p>That keeps working after a switch. A label showing Japanese is looked up in the Japanese column to find its row, and the row gives the phrase in whatever language comes next.</p>
+    </section>
+    <section>
+      <h2>Switching while the game runs</h2>
+      <p>The language menu is filled from the first row of the spreadsheet, so a new column is a new option. Picking one raises an event, every translatable label on screen hears it and rewrites itself, and the choice is saved for the next time the game opens.</p>
+    </section>
+    <section>
+      <h2>Phrases with moving parts</h2>
+      <p>Some text is assembled as the game runs: a sentence with a name or an amount in the middle. Those phrases carry numbered gaps, the sentence and each word that fills a gap are translated separately, and numbers are left as they are.</p>
+    </section>
+    <section>
+      <h2>When a phrase is missing</h2>
+      <p>A label nobody has added to the spreadsheet is shown in English and, during development, appended to the spreadsheet with every other language marked as missing. The list of what is left to translate writes itself as the game is played, and a phrase without a translation falls back to English instead of showing a blank.</p>
+    </section>
+    <footer>
+      <h2>Built with</h2>
+      <p>C# in Unity, with TextMesh Pro for the text and Noto Sans for the scripts a Latin font does not cover.</p>
+      <p class="crumb"><a href="../index.html#projects">Back to the projects</a></p>
+    </footer>
+  </article>
+  <script type="module" src="/src/page.js"></script>
+</body>
+</html>

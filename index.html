@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" class="home">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiago Palma, software engineer</title>
+  <meta name="description" content="Tiago Palma is a software engineer at Siemens. Side projects, freelance work and CV.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body>
+  <canvas id="ascii" aria-hidden="true"></canvas>
+  <div id="pins" aria-hidden="true"></div>
+
+  <main>
+    <section id="top" data-label="tiago">
+      <div class="col">
+        <h1>Tiago Palma</h1>
+        <p class="lead">Software engineer at Siemens. I work across the stack, from backend and tooling to the web, and build agent-driven products on the side.</p>
+        <p class="links">
+          <a href="#projects">Projects</a>
+          <a href="./Tiago-Palma-CV.pdf">CV (PDF)</a>
+          <a href="https://github.com/TiagoLealPalma">GitHub</a>
+        </p>
+        <a class="scroll-hint" href="#projects">scroll <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section id="projects" data-label="projects">
+      <div class="col">
+        <h2>Projects</h2>
+        <p>Six of my own and three built for clients. Pick one for the details.</p>
+        <ul class="index">
+          <li><button type="button" data-open="crm"><strong>Agentic CRM</strong> <span>a real-estate consultant runs her day on it</span></button></li>
+          <li><button type="button" data-open="donna"><strong>Donna</strong> <span>email, calendar and tasks behind one conversation</span></button></li>
+          <li><button type="button" data-open="monitoring"><strong>Infrastructure monitoring</strong> <span>a live map of the apps I run</span></button></li>
+          <li><button type="button" data-open="p2p"><strong>P2P torrent client</strong> <span>file sharing with no central server</span></button></li>
+          <li><button type="button" data-open="proxy"><strong>TCP load balancer</strong> <span>traffic shared between backends that come and go</span></button></li>
+          <li><button type="button" data-open="translator"><strong>Game translation layer</strong> <span>a Unity game that changes language while it runs</span></button></li>
+          <li><button type="button" data-open="dengoclub"><strong>shop.dengoclub.pt</strong> <span>an online store for an event brand</span></button></li>
+          <li><button type="button" data-open="magdaleal"><strong>magdaleal.pt</strong> <span>a real-estate site in two languages</span></button></li>
+          <li><button type="button" data-open="criacovilha"><strong>criacovilha.pt</strong> <span>a publishing site for a youth association</span></button></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="timeline" class="in-place" data-label="timeline">
+      <div class="col">
+        <h2>How I got here</h2>
+        <p>From school to Siemens, oldest first. Open an entry to see what I did there.</p>
+        <ol class="deploys">
+          <li><strong>High school</strong> <em>done</em><span>where it started</span><time>until 2022</time></li>
+          <li><strong>ISCTE, University Institute of Lisbon</strong> <em>done</em><span>BSc · IT and Business Management · 4 years</span><time>2022 to 2026</time></li>
+          <li><strong>Siemens</strong> <em class="current">current</em><span>software engineer · Corroios · since 2026</span><time>now</time></li>
+        </ol>
+        <p class="stack">The details are in the <a href="./Tiago-Palma-CV.pdf">CV</a>.</p>
+      </div>
+    </section>
+
+    <section id="contact" data-label="contact">
+      <div class="col">
+        <h2>Get in touch</h2>
+        <p class="lead">A role, a project, or a question about something on this page: email is the quickest way to reach me.</p>
+        <p><a class="cta" href="mailto:tiagolealpalma@outlook.com">tiagolealpalma@outlook.com <span aria-hidden="true">→</span></a></p>
+        <p class="links">
+          <a href="https://github.com/TiagoLealPalma">GitHub</a>
+          <a href="./Tiago-Palma-CV.pdf">CV (PDF)</a>
+        </p>
+        <p class="colophon">The background is a live point cloud drawn through a glyph shader. Lisbon, Portugal.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="pop">
+    <canvas id="frame" aria-hidden="true"></canvas>
+    <article data-pop="crm">
+      <div class="shot">Demo video</div>
+      <div class="about">
+        <h3>Agentic CRM</h3>
+        <p>A CRM a working real-estate consultant runs her day on. Agents work on her requests in parallel, their progress shows up live, and nothing goes out until she confirms the draft.</p>
+        <p class="stack">PostgreSQL, Docker, MCP. Runs on my own server, behind a VPN I set up.</p>
+        <p><a href="./projects/crm.html">Read more</a></p>
+      </div>
+    </article>
+    <article data-pop="donna">
+      <video src="./media/donna.mp4" muted loop playsinline preload="metadata" aria-label="Screen recording of Donna with a demo account: onboarding, then a tour of the dashboard, inbox, calendar and tasks"></video>
+      <div class="about">
+        <h3>Donna</h3>
+        <p>An assistant that puts email, calendar and tasks behind one conversation. It drafts, schedules and sorts, and waits for a yes before anything is sent, booked or deleted.</p>
+        <p class="stack">Python, Django, React, Tailwind. Gmail and Outlook through OAuth.</p>
+        <p><a href="./projects/donna.html">Read more</a></p>
+      </div>
+    </article>
+    <article data-pop="p2p">
+      <div class="shot">Demo video</div>
+      <div class="about">
+        <h3>P2P torrent client</h3>
+        <p>File sharing with no central server or tracker, inspired by BitTorrent. Files are split into blocks and fetched from several peers at once; peers find each other, and each other's files, through the peers they already know.</p>
+        <p class="stack">Java, TCP sockets, multi-threading, UPnP.</p>
+        <p><a href="./projects/p2p.html">Read more</a></p>
+      </div>
+    </article>
+    <article data-pop="proxy">
+      <div class="shot">Demo video</div>
+      <div class="about">
+        <h3>TCP load balancer</h3>
+        <p>A reverse proxy that works below HTTP: it takes TCP connections, hands each to the next healthy backend in turn, and keeps retrying the ones that went down until they answer again. A work in progress.</p>
+        <p class="stack">Go, goroutines and channels. Standard library only.</p>
+        <p><a href="./projects/proxy.html">Read more</a></p>
+      </div>
+    </article>
+    <article data-pop="translator">
+      <div class="shot">Demo video</div>
+      <div class="about">
+        <h3>Game translation layer</h3>
+        <p>A translation layer for a Unity game. Every phrase lives in one spreadsheet, a column per language, and the text on screen switches language the moment the player picks another.</p>
+        <p class="stack">C#, Unity, TextMesh Pro.</p>
+        <p><a href="./projects/translator.html">Read more</a></p>
+      </div>
+    </article>
+    <article data-pop="monitoring">
+      <video src="./media/monitoring.mp4" muted loop playsinline preload="metadata" aria-label="Screen recording of the dashboard: a 3D map of the server, from the internet through the reverse proxy to each app, its volumes, backups and repository"></video>
+      <div class="about">
+        <h3>Infrastructure monitoring</h3>
+        <p>One live map of the apps I run: traffic, application state, memory use and hardware warnings, plus the backups, pipelines and repositories behind each app.</p>
+        <p class="stack">React, Node, Docker, nginx.</p>
+        <p><a href="./projects/monitoring.html">Read more</a></p>
+      </div>
+    </article>
+    <article data-pop="dengoclub">
+      <video src="./media/dengoclub.mp4" muted loop playsinline preload="metadata" aria-label="Screen recording of the store: the merch page, then a product page"></video>
+      <div class="about">
+        <h3>shop.dengoclub.pt</h3>
+        <p>An online store for an event brand, built from scratch: a storefront in two languages and a back office to run it.</p>
+        <p><a href="./projects/dengoclub.html">Read more</a> <a href="https://shop.dengoclub.pt">Open the store</a></p>
+      </div>
+    </article>
+    <article data-pop="magdaleal">
+      <div class="shot">Demo video</div>
+      <div class="about">
+        <h3>magdaleal.pt</h3>
+        <p>A real-estate site in Portuguese and English. A Django REST API behind a React frontend.</p>
+        <p><a href="./projects/magdaleal.html">Read more</a> <a href="https://magdaleal.pt">Open the site</a></p>
+      </div>
+    </article>
+    <article data-pop="criacovilha">
+      <div class="shot">Demo video</div>
+      <div class="about">
+        <h3>criacovilha.pt</h3>
+        <p>A publishing site for a youth association in Covilhã, built with another developer. My part was the admin, moving it off a hosted CMS, and the deployment.</p>
+        <p><a href="./projects/criacovilha.html">Read more</a> <a href="https://criacovilha.pt">Open the site</a></p>
+      </div>
+    </article>
+    <article data-pop="iscte">
+      <div class="figure" data-figure="grades" role="img" aria-label="Bar chart of six course marks: one 20 and five 19s out of 20, against a degree median of 16">
+        <span style="left: 18.1%; top: 14.4%">20</span><span style="left: 30.6%; top: 17.8%">19</span><span style="left: 43.1%; top: 17.8%">19</span>
+        <span style="left: 55.6%; top: 17.8%">19</span><span style="left: 68.1%; top: 17.8%">19</span><span style="left: 80.6%; top: 17.8%">19</span>
+        <span style="left: 94%; top: 28%">median 16</span>
+      </div>
+      <div class="about">
+        <h3>ISCTE, University Institute of Lisbon</h3>
+        <p>BSc in IT and Business Management, 2022 to 2026.</p>
+        <ol class="steps">
+          <li class="row"><b>pass</b> Object-Oriented Programming <i>20/20</i></li>
+          <li class="row"><b>pass</b> Concurrency and Distributed Systems <i>19/20</i></li>
+          <li class="row"><b>pass</b> Network Fundamentals <i>19/20</i></li>
+          <li class="row"><b>pass</b> Network Architecture <i>19/20</i></li>
+          <li class="row"><b>pass</b> Web Development <i>19/20</i></li>
+          <li class="row"><b>pass</b> Artificial Intelligence <i>19/20</i></li>
+          <li class="row sum">6 passed <i>median 16/20</i></li>
+        </ol>
+        <h4>Letters of recommendation</h4>
+        <ol class="steps">
+          <li><b>2024</b> Dr. Rita Peixoto <i>Assistant Professor at ISCTE</i></li>
+          <li><b>2025</b> Alberto Lopez Martin <i>Deputy Director of Innovation LAB at INCM</i></li>
+        </ol>
+      </div>
+    </article>
+    <article data-pop="siemens">
+      <div class="figure" data-figure="release" role="img" aria-label="A release moving through three stages: dev, release candidate, stable">
+        <span style="left: 17.5%; top: 50%">dev</span><span style="left: 50%; top: 50%">rc</span><span style="left: 82.5%; top: 50%">stable</span>
+      </div>
+      <div class="about">
+        <h3>Siemens</h3>
+        <p>I work on the software around SICHARGE D, the fast charger for electric vehicles.</p>
+        <ol class="steps">
+          <li><b>done</b> Shared library <i>architecture for several product teams</i></li>
+          <li><b>done</b> Commissioning tool <i>Python desktop app, used on real chargers</i></li>
+          <li><b>done</b> Release pipeline <i>dev, release candidate, stable</i></li>
+          <li><b>done</b> Fault simulators <i>ESP32 rigs that reproduce charger faults</i></li>
+          <li class="now"><b>current</b> Building on the shared library</li>
+        </ol>
+      </div>
+    </article>
+    <p class="close"><button type="button">Close</button></p>
+  </dialog>
+
+
+  <div id="rail" aria-hidden="true"><pre></pre><b></b><span></span></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

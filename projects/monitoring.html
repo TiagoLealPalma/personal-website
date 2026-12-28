@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Infrastructure monitoring, by Tiago Palma</title>
+  <meta name="description" content="A live map of one server and everything running on it.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body class="page">
+  <article class="post">
+    <p class="crumb"><a href="../index.html#projects">Tiago Palma / projects</a></p>
+    <canvas class="art" data-art="monitoring" aria-hidden="true"></canvas>
+    <header>
+      <h1>Infrastructure monitoring</h1>
+      <p class="lead">A live map of one server and everything running on it.</p>
+    </header>
+
+    <video src="../media/monitoring.mp4" muted loop autoplay playsinline></video>
+
+    <section class="opening">
+      <p>I run several client sites on one rented server. For a while, knowing whether everything was fine meant logging in and running the same handful of commands. I wanted one screen that answered the question, and a way of adding the next site that did not depend on my memory.</p>
+      <p>The dashboard draws the server as a map: the internet on the left, then the reverse proxy, then each app with its storage, its last backup and the repository it deploys from.</p>
+    </section>
+    <section>
+      <h2>Running is not the same as working</h2>
+      <p>A service manager will happily report a service as active while the thing it exists for is dead. So status does not take its word for it: it looks for the process that actually does the work.</p>
+    </section>
+    <section>
+      <h2>Seeing the server without installing anything on it</h2>
+      <p>I did not want a monitoring agent on the server, one more thing to keep alive. A single SSH call gathers the containers, the networks, the disk and the proxy configuration, and the browser draws the result in 3D.</p>
+    </section>
+    <section>
+      <h2>A restart button is a liability</h2>
+      <p>The dashboard can restart services, which makes it worth attacking. Restart accepts only names from a fixed list. Any request that is not local needs a token, compared in constant time, and requests are checked so that a malicious web page cannot reach the dashboard through the browser.</p>
+      <p>Stopping a development server turned out harder than starting one, because the wrapper that launched it brings it straight back. Stopping now takes the children and their wrappers down together, and leaves the dashboard&#x27;s own processes alone.</p>
+    </section>
+    <section>
+      <h2>Backups I can believe</h2>
+      <p>The sites keep their data in SQLite. Copy a SQLite file while the site is writing to it and the copy can be quietly corrupt. So the backup asks the database itself for a clean copy, pulls it down to my machine, and only counts it as a backup once an integrity check passes.</p>
+      <p>The server knows nothing about any of this. Backups are pulled from it, never pushed by it.</p>
+    </section>
+    <section>
+      <h2>A typo cannot take every site down</h2>
+      <p>Adding a site is one command, and running it twice does no harm. If the new proxy configuration fails its own test, the previous file is put back.</p>
+    </section>
+    <section>
+      <h2>Still missing</h2>
+      <p>Environment files are not backed up yet, and only SQLite databases are supported.</p>
+    </section>
+    <footer>
+      <h2>Built with</h2>
+      <p>React, Vite and Three.js over a plain Node HTTP server. On the server: nginx, certbot, Docker and GitHub Actions.</p>
+      <p class="crumb"><a href="../index.html#projects">Back to the projects</a></p>
+    </footer>
+  </article>
+  <script type="module" src="/src/page.js"></script>
+</body>
+</html>

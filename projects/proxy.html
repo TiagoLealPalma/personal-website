@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TCP load balancer, by Tiago Palma</title>
+  <meta name="description" content="A reverse proxy in Go that shares TCP connections between backends that come and go.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body class="page">
+  <article class="post">
+    <p class="crumb"><a href="../index.html#projects">Tiago Palma / projects</a></p>
+    <canvas class="art" data-art="proxy" aria-hidden="true"></canvas>
+    <header>
+      <h1>TCP load balancer</h1>
+      <p class="lead">A reverse proxy in Go that shares TCP connections between backends that come and go.</p>
+      <p class="visit"><a href="https://github.com/TiagoLealPalma/go-chaos-proxy">Source on GitHub</a></p>
+    </header>
+
+    <section class="opening">
+      <p>I wanted to learn Go by writing the kind of program it was made for: one that holds many connections open at once. The plan is a proxy that sits in front of a service and misbehaves on purpose, adding delay and dropping traffic, to see how the service copes.</p>
+      <p>The part that exists today is the proxy itself. It works at the TCP level, so it has no idea whether the bytes going through are HTTP, a database protocol or anything else.</p>
+    </section>
+    <section>
+      <h2>Carrying a connection</h2>
+      <p>When a client connects, the proxy opens a second connection to a backend and joins the two. One goroutine copies what the client sends to the backend, another copies the answers back, and as soon as either side hangs up both connections are closed.</p>
+    </section>
+    <section>
+      <h2>Choosing a backend</h2>
+      <p>Backends take turns: each new connection goes to the next one on the list. A backend marked as down is skipped, and if every one of them is down the connection is turned away instead of being left hanging. The list is shared by every connection being handled, so a lock guards the turn.</p>
+    </section>
+    <section>
+      <h2>Noticing a backend is gone</h2>
+      <p>There are two moments when the proxy finds out. At start-up it tries every backend once, all at the same time, before it accepts any traffic. After that, the evidence is a real client: when a connection to a backend cannot be opened, that backend is reported on a channel.</p>
+      <p>A single goroutine reads that channel and marks the backend as down. Many clients can fail against the same backend in the same second, and only the first report starts a recovery.</p>
+    </section>
+    <section>
+      <h2>Bringing it back</h2>
+      <p>A backend that is down gets its own goroutine that keeps trying to reach it, waiting twice as long after each failure: one second, two, four, up to a little over four minutes. The first time it answers, it goes back into the rotation. After nine failures in a row the proxy gives up on it.</p>
+    </section>
+    <section>
+      <h2>What is not there yet</h2>
+      <p>The fault injection and the rate limiter that give the repository its name are not written, and the entry point that starts the proxy from the command line is not wired up. What is described above is the code that is in the repository today.</p>
+    </section>
+    <footer>
+      <h2>Built with</h2>
+      <p>Go, with goroutines, channels and a mutex. Standard library only.</p>
+      <p class="crumb"><a href="../index.html#projects">Back to the projects</a></p>
+    </footer>
+  </article>
+  <script type="module" src="/src/page.js"></script>
+</body>
+</html>

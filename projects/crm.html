@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic CRM, by Tiago Palma</title>
+  <meta name="description" content="An assistant that can reach a real-estate consultant&#x27;s whole working day, and never sends anything on its own.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body class="page">
+  <article class="post">
+    <p class="crumb"><a href="../index.html#projects">Tiago Palma / projects</a></p>
+    <canvas class="art" data-art="crm" aria-hidden="true"></canvas>
+    <header>
+      <h1>Agentic CRM</h1>
+      <p class="lead">An assistant that can reach a real-estate consultant&#x27;s whole working day, and never sends anything on its own.</p>
+    </header>
+
+    <section class="opening">
+      <p>The consultant I built this for works alone. Her listings, contacts, emails and follow-ups all live in a CRM, and what she wanted was help with all of it, not a chatbot boxed into one corner.</p>
+      <p>I started from Twenty, an open-source CRM, and kept its server and its login. Around it I built a bridge: it takes her messages, hands the work to agent sessions running on my own server, and brings the answers back into the chat.</p>
+      <p>One rule shaped everything else. When something cannot be done outright, the answer is &quot;I prepared it, confirm?&quot; and never a message sent in her name.</p>
+    </section>
+    <section>
+      <h2>Long jobs must not hold up the conversation</h2>
+      <p>Answering one thing at a time meant a long job froze the chat. So one session does the talking and hands the work out. Each job gets a session of its own and writes its result straight into the conversation when it is done.</p>
+      <p>No more than two jobs run at once. That limit has nothing to do with cost: it is there so that several processes are never writing to the CRM at the same moment.</p>
+    </section>
+    <section>
+      <h2>The block list that blocked nothing</h2>
+      <p>I wanted the agent unable to send email, so I blocked that tool by name. It kept working.</p>
+      <p>The CRM&#x27;s tool server only shows seven tools to the outside. The five hundred or so that do the real work are passed as arguments to one of those seven, so my list never saw their names. The fix is a check that runs before every call, reads the name of the tool actually being invoked, and refuses anything it cannot read. A restricted role inside the CRM sits behind it as a second layer.</p>
+    </section>
+    <section>
+      <h2>A failure that reported success</h2>
+      <p>With the CRM switched off, a run still came back as a success. The agent had simply carried on without its tools.</p>
+      <p>The signal I could trust was in the very first event of a session, which lists each tool server and whether it connected. The rule is now blunt: if a server failed to connect, the turn failed.</p>
+    </section>
+    <section>
+      <h2>Drafts, never sends</h2>
+      <p>The tool for outgoing messages cannot send. All it can do is create a record marked as waiting for confirmation, which she reads and approves. There is no path from the agent to a sent email, and that is a property of how it is built rather than of what it has been told.</p>
+    </section>
+    <section>
+      <h2>Restarts, and watching the work happen</h2>
+      <p>If the bridge restarts, interrupted messages and jobs go back on the queue, and replies left without an owner are marked as failed, so nothing hangs forever. Jobs start again from the beginning; picking them up mid-way is still on my list.</p>
+      <p>While a job runs, its stream of events is turned into a list of steps and pushed to the browser. Beside the chat there is a column showing what each job is doing right now.</p>
+    </section>
+    <footer>
+      <h2>Built with</h2>
+      <p>Twenty (React, TypeScript), PostgreSQL, Redis and Docker Compose. The bridge is Node with the MCP SDK, BullMQ and Zod. It runs on my own server, behind a VPN I set up.</p>
+      <p class="crumb"><a href="../index.html#projects">Back to the projects</a></p>
+    </footer>
+  </article>
+  <script type="module" src="/src/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shop.dengoclub.pt, by Tiago Palma</title>
+  <meta name="description" content="An online store for a club-night brand, built from scratch.">
+  <meta name="theme-color" content="#030201">
+</head>
+<body class="page">
+  <article class="post">
+    <p class="crumb"><a href="../index.html#projects">Tiago Palma / projects</a></p>
+    <canvas class="art" data-art="dengoclub" aria-hidden="true"></canvas>
+    <header>
+      <h1>shop.dengoclub.pt</h1>
+      <p class="lead">An online store for a club-night brand, built from scratch.</p>
+      <p class="visit"><a href="https://shop.dengoclub.pt">shop.dengoclub.pt</a></p>
+    </header>
+
+    <video src="../media/dengoclub.mp4" muted loop autoplay playsinline></video>
+
+    <section class="opening">
+      <p>DengoClub runs club nights and wanted to sell merch around them: before the event, at the door, and afterwards. That meant a storefront in two languages, pickup at the event, and stock that could be run from a phone.</p>
+    </section>
+    <section>
+      <h2>Selling the same shirt twice</h2>
+      <p>With a few dozen shirts and a rush of buyers, the worst failure is selling one shirt to two people.</p>
+      <p>When someone checks out, the whole basket is reserved in a single database transaction, all or nothing, and held for 31 minutes. That is one minute more than the shortest session the payment provider allows, so a reservation never runs out before the payment page does.</p>
+      <p>Stock only goes down when the payment is confirmed. If a payment arrives late for something that has since sold out, the order is flagged for a refund. Stock never goes negative.</p>
+    </section>
+    <section>
+      <h2>Payment notifications that can fail</h2>
+      <p>The payment provider tells the store about each payment with a notification, and sends it again if the store does not acknowledge it. Each notification is recorded before it is handled, and the record is removed if handling fails, so the retry is processed properly instead of being taken for a duplicate.</p>
+      <p>The provider sits behind a small interface of my own, which means the whole purchase can be tested without a payment account.</p>
+    </section>
+    <section>
+      <h2>Handing it over at the door</h2>
+      <p>Buyers get an email with a QR code and a six-character code. The people doing pickup get a role of their own, with an end date. That date is checked on the server on every request, because a login that renews itself with use would otherwise never run out.</p>
+    </section>
+    <section>
+      <h2>Counting visitors without following them</h2>
+      <p>The store counts visits with no cookies and no stored IP addresses. A hash that changes every day tells one visitor from another within that day, and is useless the day after.</p>
+    </section>
+    <section>
+      <h2>What only broke in production</h2>
+      <p>Behind the reverse proxy the app did not know its own public address. Checkout was rejected, and the payment page sent people back to a local one.</p>
+      <p>And a deploy now only counts as finished once the new container reports healthy, so a bad release cannot replace a working one.</p>
+    </section>
+    <footer>
+      <h2>Built with</h2>
+      <p>Astro rendering on the server, SQLite, Stripe, Better Auth, GSAP, Playwright and Docker.</p>
+      <p class="crumb"><a href="../index.html#projects">Back to the projects</a></p>
+    </footer>
+  </article>
+  <script type="module" src="/src/page.js"></script>
+</body>
+</html>

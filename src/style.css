@@ -1,0 +1,292 @@
+:root {
+  /* one colour, --tone (see tone.js); the rest is mixed from it */
+  --tone: #ffe6c8;
+  --bg: #030201;
+  --ink: color-mix(in srgb, var(--tone) 60%, #fff);
+  --dim: color-mix(in srgb, var(--tone) 68%, #000);
+  --faint: color-mix(in srgb, var(--tone) 30%, #000);
+  --font: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { background: var(--bg); }
+/* the home page draws its own scrollbar */
+html.home { scrollbar-width: none; }
+html.home::-webkit-scrollbar { display: none; }
+
+body {
+  color: var(--ink);
+  font: 400 1rem/1.65 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+#ascii { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+
+main { position: relative; z-index: 1; pointer-events: none; } /* so the cloud behind stays hoverable */
+
+/* the parts of the cloud you can point at, placed and sized by scene.js */
+#pins { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+#pins > * { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: auto; text-decoration: none; }
+#pins b {
+  position: absolute; left: 0; bottom: 100%; margin-bottom: 6px;
+  font-size: 0.75rem; font-weight: 400; line-height: 1; white-space: nowrap; color: var(--ink);
+  padding: 0.25em 0.5em; background: var(--bg); border: 1px solid var(--faint);
+  transition: border-color 0.15s, opacity 0.15s;
+}
+#pins > :hover b { border-color: var(--ink); }
+#pins button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+#pins a:focus-visible, #pins button:focus-visible { outline: 1px solid var(--ink); }
+#pins .right b { left: 100%; bottom: auto; top: 50%; transform: translateY(-50%); margin: 0 0 0 10px; }
+#pins .quiet b { opacity: 0; }
+#pins .quiet:hover b { opacity: 1; }
+/* an entry of the deploy log, written beside its dot */
+#pins .entry b { margin-left: 30px; padding: 0; background: none; border: none; white-space: normal; width: 30rem; text-align: left; }
+.deploys strong, #pins .entry strong { font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
+.deploys em, #pins .entry em {
+  font-style: normal; font-size: 0.6875rem; margin-left: 0.5em; padding: 0.15em 0.5em;
+  color: var(--dim); border: 1px solid var(--faint); vertical-align: 0.15em;
+}
+.deploys em.current, #pins .entry em.current { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.deploys span, .deploys time, #pins .entry span, #pins .entry time {
+  display: block; margin-top: 0.45em; font-size: 0.8125rem; line-height: 1.3; color: var(--dim);
+}
+.deploys { list-style: none; }
+.deploys li + li { margin-top: 1.8rem; }
+
+
+/* landing screen: says there is more below; sits under the links, in the text column */
+.scroll-hint {
+  display: inline-block; margin-top: var(--hint-gap, 14vh); pointer-events: auto; /* --hint-gap and the like: tune.js */
+  font-size: 0.75rem; letter-spacing: 0.08em; color: var(--dim); text-decoration: none;
+}
+.scroll-hint:hover, .scroll-hint:focus-visible { color: var(--ink); outline: 0; }
+.scroll-hint span { display: inline-block; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(0.35em); } }
+@media (prefers-reduced-motion: reduce) { .scroll-hint span { animation: none; } }
+
+/* an empty stretch between sections: room to watch the swarm travel */
+section + section { margin-top: 45vh; }
+
+section {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 6rem 4rem 6rem 8vw;
+}
+.col { pointer-events: auto; }
+
+.col { width: min(34rem, 40vw); }
+
+h1 {
+  font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.4rem;
+}
+
+p { color: var(--dim); }
+p + p { margin-top: 1rem; }
+.lead { margin-top: 1.6rem; font-size: 1.1rem; color: var(--ink); }
+.stack { margin-top: 1.6rem; font-size: 0.875rem; }
+.colophon { margin-top: 4rem; font-size: 0.8125rem; color: var(--dim); }
+
+a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 0.3em;
+}
+a:hover { text-decoration-color: var(--ink); }
+a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+.links button {
+  font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 0.3em;
+}
+.links button:hover { text-decoration-color: var(--ink); }
+.links button:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+/* text that stays where it is and fades, so nothing scrolls across the swarm (main.js sets the opacity) */
+.in-place .col { position: fixed; top: 12vh; left: 1.5rem; opacity: 0; }
+
+/* the list of projects: one line each, the whole line a button */
+.index { list-style: none; margin-top: 1.8rem; border-top: 1px solid var(--faint); }
+.index button {
+  display: grid; grid-template-columns: 1fr; gap: 0.15rem; width: 100%; padding: 0.75rem 0; text-align: left;
+  font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--faint); cursor: pointer;
+}
+.index strong { font-weight: 500; color: var(--ink); }
+.index span { font-size: 0.875rem; color: var(--dim); }
+.index button:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+/* what opens on a click says so */
+.index button { grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; }
+.index button > * { grid-column: 1; }
+.index button::after {
+  content: 'open →'; grid-column: 2; grid-row: 1 / span 2;
+  font-size: 0.75rem; color: var(--dim); transition: color 0.2s;
+}
+/* pointed at, a row reads like a terminal line: a prompt before the title, and the arrow becomes [ open ] */
+.index button { padding-right: 0.9rem; }
+.index strong::before { content: '> '; display: inline-block; width: 0; overflow: hidden; white-space: pre; vertical-align: bottom; transition: width 0.2s; }
+.index button:is(:hover, :focus-visible) strong::before { width: 2ch; }
+.index button:is(:hover, :focus-visible)::after { content: '[ open ]'; color: var(--ink); }
+#pins button:not(.entry) b::after { content: ' →'; color: var(--dim); }
+#pins button:not(.entry):hover b::after { color: var(--ink); }
+/* the pipeline run (main.js): an entry waits faint, and offers its details only once it has run */
+#pins .entry[data-state="queued"] b { opacity: 0.35; }
+#pins .entry:is([data-state="queued"], [data-state="running"]) b::after { visibility: hidden; }
+#pins button.entry b::after {
+  content: 'details →'; display: inline-block; margin-top: 0.7em; font-size: 0.75rem; color: var(--ink);
+  padding: 0.2em 0.6em; border: 1px solid var(--dim); transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+#pins button.entry:hover b::after, #pins button.entry:focus-visible b::after { background: var(--ink); color: var(--bg); transform: translateX(0.3rem); }
+
+/* the one thing the page asks for: a solid button, the only one */
+.cta {
+  display: inline-block; margin-top: 0.6rem; padding: 0.7em 1.1em;
+  font-weight: 500; color: var(--bg); background: var(--ink); text-decoration: none;
+}
+.cta span { display: inline-block; margin-left: 0.4em; transition: transform 0.2s; }
+.cta:hover span, .cta:focus-visible span { transform: translateX(0.35rem); }
+#contact .links { margin-top: 1.6rem; }
+#pop .about a + a { margin-left: 1.6rem; }
+
+.links { margin-top: 2.2rem; display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; }
+#top .links { margin-top: var(--links-gap, 1.1rem); }
+
+.sites { list-style: none; color: var(--dim); }
+.sites li + li { margin-top: 1.3rem; }
+.sites a { display: block; }
+
+/* pop-up: everything behind goes out of focus, and its frame is a swarm of
+   its own on #frame, drawn above the blur */
+#ascii, main, #pins, #rail { transition: filter 0.4s, opacity 0.4s; }
+.popped #ascii, .popped main, .popped #pins, .popped #rail { filter: blur(8px); opacity: 0.4; }
+#frame { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#pop {
+  margin: auto; width: min(64rem, 88vw); padding: 2.4rem 2.6rem;
+  color: var(--ink); background: rgb(3 2 1 / 0.86); border: 0; outline: 0;
+}
+#pop::backdrop { background: none; }
+#pop > :not(#frame) { position: relative; transition: opacity 0.3s; }
+#pop.leaving { background: none; transition: background 0.3s; }
+#pop.leaving > :not(#frame) { opacity: 0; }
+/* detail: what it is on the left, the demo (or a drawing) on the right */
+#pop article { display: grid; grid-template-columns: 1fr 1.35fr; gap: 2.6rem; align-items: start; }
+#pop .about { order: -1; } /* what it is first, the demo to its right */
+#pop article[hidden] { display: none; }
+/* .shot is the stand-in; swap it for <video src="./media/x.mp4" muted loop playsinline> (main.js plays it) */
+#pop .shot, #pop video { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--faint); }
+#pop video { aspect-ratio: auto; height: auto; } /* a recording keeps its own shape */
+#pop .figure { width: 100%; aspect-ratio: 16 / 9; position: relative; } /* the swarm draws here */
+#pop .figure span { /* a caption laid over the drawing, centred on its left/top */
+  position: absolute; transform: translate(-50%, -50%); font-size: 0.75rem; color: var(--dim); white-space: nowrap;
+}
+/* a job log: one line per step, status first */
+#pop .steps { list-style: none; margin-top: 1.4rem; font-size: 0.8125rem; line-height: 1.5; color: var(--ink); }
+#pop .steps li { display: grid; grid-template-columns: 5.6rem 1fr; padding: 0.45rem 0; border-top: 1px solid var(--faint); }
+#pop .steps b { font-weight: 400; color: var(--dim); }
+#pop .steps i { grid-column: 2; font-style: normal; color: var(--dim); }
+#pop .steps .now b { color: var(--bg); background: var(--ink); justify-self: start; padding: 0 0.4em; }
+/* a one-line step: its detail sits at the end of the line */
+#pop .steps .row { grid-template-columns: 5.6rem 1fr auto; padding: 0.32rem 0; }
+#pop .steps .row i { grid-column: 3; }
+#pop .steps .sum { grid-template-columns: 1fr auto; }
+#pop .steps .sum i { grid-column: 2; }
+#pop h4 { margin-top: 1.6rem; font-size: 0.8125rem; font-weight: 600; color: var(--ink); }
+#pop h4 + .steps { margin-top: 0.6rem; }
+#pop .shot { display: grid; place-items: center; font-size: 0.8125rem; color: var(--dim); }
+@media (max-width: 800px) { #pop article { grid-template-columns: 1fr; gap: 1.6rem; } }
+#pop h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 1rem; }
+#pop .close { margin-top: 1.8rem; }
+#pop button {
+  font: inherit; font-size: 0.875rem; color: var(--dim); background: none; border: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 0.3em;
+}
+#pop button:hover, #pop button:focus-visible { color: var(--ink); text-decoration-color: var(--ink); outline: 0; }
+
+/* project demos: <video class="demo" src="./media/x.mp4" muted loop autoplay playsinline> */
+.demo { display: block; width: 100%; margin-top: 1.6rem; border: 1px solid var(--faint); }
+
+/* the scrollbar: a column of glyphs, drawn by main.js */
+#rail {
+  position: fixed; z-index: 2; top: 0; bottom: 0; right: 0;
+  width: 2.25rem; padding-top: 12px;
+  cursor: grab; touch-action: none; user-select: none;
+  opacity: 0; pointer-events: none; transition: opacity 1.5s; /* until the first scroll: main.js adds .on */
+}
+#rail.on { opacity: 1; pointer-events: auto; }
+#rail:active { cursor: grabbing; }
+#rail pre { font: 400 12px/12px var(--font); color: var(--faint); text-align: center; }
+#rail b {
+  position: absolute; top: 12px; left: 50%; width: 6px; margin-left: -3px; will-change: transform;
+  background: var(--ink); border-radius: 3px;
+}
+#rail i { font-style: normal; color: var(--dim); }
+/* with the cloud running the thumb is a string of its bees (scene.js), and the dots step out of their way */
+#rail.bees b { background: none; }
+#rail.bees pre {
+  -webkit-mask-image: linear-gradient(#000 var(--from), transparent var(--from), transparent var(--to), #000 var(--to));
+  mask-image: linear-gradient(#000 var(--from), transparent var(--from), transparent var(--to), #000 var(--to));
+}
+#rail span {
+  position: absolute; right: 2.25rem; top: 0;
+  font-size: 0.6875rem; line-height: 12px; color: var(--dim); white-space: nowrap;
+}
+
+/* wide screens: the swarm spells the name, so the HTML heading steps aside */
+@media (min-width: 801px) {
+  /* the swarm draws the log and writes the entries beside it, so the list itself steps aside */
+  .in-place .col { top: var(--timeline-top, 12vh); left: 8vw; }
+  #timeline .deploys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #timeline .stack { margin-top: var(--timeline-foot, 63vh); }
+  /* the text column lies over the log; let clicks through to its entries */
+  #timeline .col { pointer-events: none; }
+  #timeline .col a { pointer-events: auto; }
+  #top { align-items: flex-start; padding-top: calc(30vh + 63px + 2.2rem); } /* clears the 63px banner */
+  #top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #top .lead { margin-top: 0; }
+}
+
+@media (max-width: 800px) {
+  #ascii { opacity: 0.4; }
+  section { padding: 5rem 2.75rem 5rem 1.5rem; }
+  .col { width: 100%; }
+  #rail span { display: none; }
+  #pins { display: none; }
+}
+
+
+/* a project page: one column, set like a blog post */
+.post { width: min(40rem, 100% - 3rem); margin: 0 auto; padding: 4rem 0 8rem; }
+.post .crumb { font-size: 0.875rem; }
+/* the drawing breaks out wider than the text, and the swarm builds it on load */
+.post .art { display: block; width: min(52rem, 100vw - 3rem); height: 14rem; margin: 3rem 0 2.5rem 50%; transform: translateX(-50%); }
+.post header { margin-bottom: 3.5rem; }
+.post h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.05; }
+.post .lead { margin-top: 1.4rem; font-size: 1.2rem; line-height: 1.55; }
+.post .visit { margin-top: 1.2rem; font-size: 0.9375rem; }
+.post video { display: block; width: min(52rem, 100vw - 3rem); margin: 0 0 4rem 50%; transform: translateX(-50%); border: 1px solid var(--faint); }
+/* the global section rule is for the home page's full-screen stops */
+.post section, .post footer { display: block; min-height: 0; padding: 0; margin: 0; }
+.post section + section, .post footer { margin-top: 4.5rem; }
+.post h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.02em; margin-bottom: 1.3rem; }
+.post p { font-size: 1.0625rem; line-height: 1.85; color: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
+.post p + p { margin-top: 1.4rem; }
+.post .opening p:first-child { font-size: 1.15rem; line-height: 1.75; color: var(--ink); }
+.post footer { padding-top: 2.5rem; border-top: 1px solid var(--faint); }
+.post footer h2 { font-size: 0.9375rem; margin-bottom: 0.6rem; }
+.post footer p { font-size: 0.9375rem; line-height: 1.7; color: var(--dim); }
+.post footer .crumb { margin-top: 3rem; }
+@media (max-width: 800px) { .post .art { height: 9rem; margin-top: 2rem; } }
