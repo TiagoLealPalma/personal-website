@@ -258,11 +258,10 @@ html:not(.flat) :is(#top h1, #timeline .deploys) { position: absolute; width: 1p
 #contact, #top { align-items: flex-start; }
 #top .lead { margin-top: 0; }
 .flat #top .lead { margin-top: 1.6rem; }
-.flat #timeline :is(.deploys, .stack) { margin-top: 1.8rem; }
+.flat #timeline .deploys { margin-top: 1.8rem; }
 
 @media (min-width: 900.02px) and (min-height: 560px) {
   .in-place .col { top: var(--timeline-top, 12vh); left: 8vw; }
-  html:not(.flat) #timeline .stack { margin-top: var(--timeline-foot, 63vh); }
   /* the last section's text sits high, clear of the scene drawn along its foot */
   #contact { padding-top: var(--contact-top, 20vh); }
   #top { padding-top: calc(30vh + 63px + 2.2rem); } /* clears the 63px banner */
@@ -300,7 +299,6 @@ html:not(.flat) :is(#top h1, #timeline .deploys) { position: absolute; width: 1p
   .in-place .col { top: 0; left: 1.5rem; width: calc(100vw - 3.25rem); height: 100svh; padding: 4rem 0 1.5rem; display: flex; flex-direction: column; }
   .in-place h2 { margin-bottom: 0.7rem; }
   .in-place .col > p { font-size: 0.875rem; }
-  html:not(.flat) #timeline .stack { margin-top: auto; }
   #pins .entry b { left: 50%; margin-left: 30px; width: calc(100vw - 5.4rem); } /* from its dot to the scrollbar */
   #pins .entry strong { font-size: 1rem; line-height: 1.3; }
   #pins .entry b { line-height: 1.5; }

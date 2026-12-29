@@ -19,7 +19,7 @@ const PANEL = {
   sea: { seaSize: [0, 0.6, 0.01], seaSpeed: [0, 5, 0.05], starsOnText: [0, 1, 0.05] },
   stars: { stars: [0, 240, 1], starGain: [0, 20, 0.1], starGlint: [0, 60, 0.5], starEvery: [0.5, 30, 0.5] },
   swarm: { enter: [0, 6, 0.1], trail: [0, 0.99, 0.01] },
-  layout: { hintGap: [0, 40, 0.5], timelineTop: [0, 30, 0.5], timelineFoot: [30, 80, 0.5], linksGap: [0, 4, 0.05], menuStep: [0, 80, 1], contactTop: [0, 50, 0.5] },
+  layout: { hintGap: [0, 40, 0.5], timelineTop: [0, 30, 0.5], linksGap: [0, 4, 0.05], menuStep: [0, 80, 1], contactTop: [0, 50, 0.5] },
 };
 
 const gui = new GUI({ title: 'tune' });

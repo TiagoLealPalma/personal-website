@@ -37,7 +37,7 @@ function measure() {
     height: projects.offsetHeight,
     name: { left: top.offsetLeft, bottom: top.offsetTop - 32 },
     list: { top: list.top - projects.getBoundingClientRect().top, row: list.height, right: Math.max(...menu.map((b) => b.firstElementChild.getBoundingClientRect().right)) },
-    log: { left: timeline.offsetLeft + 9, top: from(timeline, intro.offsetHeight ? intro : intro.previousElementSibling, 'bottom') + 16 + entry, bottom: from(timeline, timeline.querySelector('.stack'), 'top') - 8 - entry },
+    log: { left: timeline.offsetLeft + 9, top: from(timeline, intro.offsetHeight ? intro : intro.previousElementSibling, 'bottom') + 16 + entry, bottom: timeline.offsetHeight - 24 - entry },
   };
 }
 

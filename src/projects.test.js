@@ -31,3 +31,10 @@ test('a story keeps its blocks on the stage, and the same number of them, all th
     }
   }
 });
+
+test('the sitemap lists the home page and every project, at the address each page gives as its own', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const pages = ['index.html', ...PROJECTS.map(([slug]) => `projects/${slug}.html`)];
+  const own = pages.map((page) => read(page).match(/rel="canonical" href="(.*?)"/)[1]);
+  assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]).sort(), own.sort());
+});

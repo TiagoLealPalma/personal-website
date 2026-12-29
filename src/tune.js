@@ -45,7 +45,7 @@ export const TUNE = {
   // how long a moving bee's wake lingers: 0 none, towards 1 for ever
   trail: 0.94,
   // layout, in vh: the gap above "scroll", the top of the timeline's text, the gap above its last line
-  hintGap: 14, timelineTop: 12, timelineFoot: 63,
+  hintGap: 14, timelineTop: 12,
   // how much scrolling each project takes while the list is held on screen, in vh
   menuStep: 25,
   // how far down the screen the last section's text starts, in vh
@@ -55,7 +55,7 @@ export const TUNE = {
 };
 
 // the ones the stylesheet reads, as custom properties
-const CSS = { hintGap: '--hint-gap', timelineTop: '--timeline-top', timelineFoot: '--timeline-foot', linksGap: '--links-gap', menuStep: '--menu-step', contactTop: '--contact-top', timelineHold: '--timeline-hold', menuStepSmall: '--menu-step-small', timelineHoldSmall: '--timeline-hold-small', enter: '--enter', jumpDrop: '--jump-drop', jumpTall: '--jump-tall' };
+const CSS = { hintGap: '--hint-gap', timelineTop: '--timeline-top', linksGap: '--links-gap', menuStep: '--menu-step', contactTop: '--contact-top', timelineHold: '--timeline-hold', menuStepSmall: '--menu-step-small', timelineHoldSmall: '--timeline-hold-small', enter: '--enter', jumpDrop: '--jump-drop', jumpTall: '--jump-tall' };
 export function applyCss() {
   for (const [key, name] of Object.entries(CSS)) document.documentElement.style.setProperty(name, `${TUNE[key]}${{ linksGap: 'rem', jumpTall: 'rem', enter: 's', jumpDrop: 's' }[key] ?? 'vh'}`);
 }
