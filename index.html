@@ -6,6 +6,7 @@
   <title>Tiago Palma, software engineer</title>
   <meta name="description" content="Tiago Palma is a software engineer at Siemens. Side projects, freelance work and CV.">
   <meta name="theme-color" content="#030201">
+  <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
   <canvas id="ascii" aria-hidden="true"></canvas>
@@ -68,11 +69,11 @@
   <dialog id="pop">
     <canvas id="frame" aria-hidden="true"></canvas>
     <article data-pop="crm">
-      <div class="shot">Demo video</div>
+      <video src="./media/crm.mp4" muted loop playsinline preload="metadata" aria-label="Screen recording of the CRM with demo data: a request to the assistant for price reports, the question it asks back, the drafts it prepares, then a tour of the sales pipelines"></video>
       <div class="about">
         <h3>Agentic CRM</h3>
         <p>A CRM a working real-estate consultant runs her day on. Agents work on her requests in parallel, their progress shows up live, and nothing goes out until she confirms the draft.</p>
-        <p class="stack">PostgreSQL, Docker, MCP. Runs on my own server, behind a VPN I set up.</p>
+        <p class="stack">PostgreSQL, Docker, MCP. Runs on my own server, behind a VPN I set up. All data in the video is demo data.</p>
         <p><a href="./projects/crm.html">Read more</a></p>
       </div>
     </article>

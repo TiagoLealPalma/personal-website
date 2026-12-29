@@ -1,7 +1,3 @@
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-mono/600.css';
-import './style.css';
 import { drawArt } from './page-art.js';
 import { createRail } from './rail.js';
 import { beeTone } from './tone.js';

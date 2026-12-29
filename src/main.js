@@ -1,7 +1,3 @@
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-mono/600.css';
-import './style.css';
 import { createScene } from './scene.js';
 import { TUNE, applyCss } from './tune.js';
 import { SHAPES } from './shapes.js';
