@@ -22,6 +22,10 @@ test('every pop-up figure stays inside its box', () => {
   for (const [name, figure] of Object.entries(FIGURES)) {
     assert.equal(drawFigure(figure, 400).length, 400, name);
     assert.ok(drawFigure(figure, 400).every(inside), name);
-    assert.ok(figure.paths.flat().every(inside), name);
   }
+});
+
+test('the name fits on two lines: same letters, half as wide', () => {
+  const xs = SHAPES[0].make(4000, true).positions.filter((_, i) => i % 3 === 0), ys = SHAPES[0].make(4000, true).positions.filter((_, i) => i % 3 === 1);
+  assert.ok(Math.max(...xs) <= 2.9 && Math.min(...xs) >= -2.9 && Math.max(...ys) <= 1.44 && Math.min(...ys) >= -1.44);
 });

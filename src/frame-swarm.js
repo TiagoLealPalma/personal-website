@@ -7,8 +7,7 @@ import { tone } from './tone.js';
 // sharp above the blurred page.
 
 const COUNT = 6400;
-const DRAWERS = 3000;            // how many of them build the drawing, when there is one
-const COURIERS = 260;            // and how many run its routes, when it has any
+const ACTORS = 900;              // and how many fill the blocks that move, when it is a story (stories.js)
 const CW = 5, CH = 9;            // glyph cell, CSS px (same grid as the main cloud)
 const RAMP = '.:-=+*x#%$';       // sparse to crowded
 
@@ -20,7 +19,7 @@ export function createFrameSwarm(canvas) {
     drift: 0.004 + Math.random() * 0.012, away: Math.random() * 6.283,
   }));
   let rect = null, origin = [0, 0], amount = 0, goal = 0, running = false, last = 0;
-  let drawing = null; // { points: [[x, y]], paths: [[[x, y]]] } on screen
+  let drawing = null; // { points: [[x, y]], live?() -> [[x, y, w, h]], clip: [top, bottom] } on screen
 
   function fit() {
     const dpr = Math.min(devicePixelRatio, 2);
@@ -46,20 +45,26 @@ export function createFrameSwarm(canvas) {
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     if (goal === 0 && amount < 0.01) { running = false; return; }
 
-    const t = now / 1000, crowd = new Map();
+    const t = now / 1000, crowd = new Map(), bright = new Map();
+    const drawers = drawing?.points.length ?? 0, blocks = drawing?.live?.();
     for (let i = 0; i < COUNT; i++) {
       const b = bees[i];
       // staggered: the first bees are on the frame while the last are still leaving
       const k = Math.min(1, Math.max(0, (amount - b.delay * 0.45) / 0.55));
       if (k <= 0) continue;
       const e = k * k * (3 - 2 * k);
-      let fx, fy;
-      if (drawing && i < DRAWERS) [fx, fy] = drawing.points[i % drawing.points.length];
-      else if (drawing?.paths.length && i < DRAWERS + COURIERS) {
-        // a courier: runs one route end to end, over and over
-        const route = drawing.paths[i % drawing.paths.length];
-        [fx, fy] = route[Math.floor(((t * 0.3 + b.slot) % 1) * route.length)];
+      let fx, fy, into = crowd;
+      if (drawing && i < drawers) [fx, fy] = drawing.points[i % drawing.points.length];
+      else if (blocks && i < drawers + ACTORS) {
+        // an actor: stays with its block, a little late, so a block that moves strings out behind itself
+        const [x, y, w, h] = blocks[i % blocks.length], lag = goal ? 1 - Math.exp(-dt * (9 + b.slot * 14)) : 0;
+        const tx = x + ((b.slot * 97) % 1) * w, ty = y + ((b.phase * 31) % 1) * h;
+        fx = b.x = (b.x ?? tx) + (tx - (b.x ?? tx)) * lag;
+        fy = b.y = (b.y ?? ty) + (ty - (b.y ?? ty)) * lag;
+        into = bright;
       } else [fx, fy] = onFrame(b.slot + t * b.drift, b.out);
+      // the pop-up may be scrolled: what is out of its sight is not drawn over its frame
+      if (drawing && i < drawers + (blocks ? ACTORS : 0) && (fy < drawing.clip[0] || fy > drawing.clip[1])) continue;
       const buzz = (1 - e) * 60 + 1.5;
       // opening they come from the clicked spot; closing they scatter outwards from the frame
       const fromX = goal ? origin[0] : fx + Math.cos(b.away) * 260;
@@ -68,14 +73,17 @@ export function createFrameSwarm(canvas) {
       const y = fromY + (fy - fromY) * e + Math.cos(t * 6 + b.phase * 1.7) * buzz;
       if (x < 0 || y < 0) continue;
       const key = Math.floor(x / CW) + Math.floor(y / CH) * 4096;
-      crowd.set(key, (crowd.get(key) ?? 0) + 1);
+      into.set(key, (into.get(key) ?? 0) + 1);
     }
     ctx.font = `500 ${CH / 1.12}px "IBM Plex Mono", monospace`;
     ctx.textBaseline = 'top';
     ctx.fillStyle = tone();
-    ctx.globalAlpha = 0.72;
-    for (const [key, n] of crowd) {
-      ctx.fillText(RAMP[Math.min(RAMP.length, n * 2) - 1], (key % 4096) * CW, Math.floor(key / 4096) * CH);
+    for (const [cells, alpha] of [[crowd, blocks ? 0.5 : 0.72], [bright, 1]]) {
+      ctx.globalAlpha = alpha;
+      for (const [key, n] of cells) {
+        if (cells === crowd && bright.has(key)) continue;
+        ctx.fillText(RAMP[Math.min(RAMP.length, n * 2) - 1], (key % 4096) * CW, Math.floor(key / 4096) * CH);
+      }
     }
     requestAnimationFrame(frame);
   }
@@ -87,6 +95,7 @@ export function createFrameSwarm(canvas) {
       rect = box;
       origin = from;
       drawing = picture;
+      for (const b of bees) b.x = b.y = undefined;
       goal = 1;
       fit();
       if (!running) { running = true; last = 0; requestAnimationFrame(frame); }

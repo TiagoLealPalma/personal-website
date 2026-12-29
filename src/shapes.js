@@ -62,9 +62,14 @@ const TITLE_W = 61 * CELL_W, TITLE_H = 7 * CELL_H; // 10 letters of 5, 8 gaps of
 const titleCells = [...TITLE].flatMap((letter, i) => (FONT[letter] ?? []).flatMap((row, y) =>
   [...row].flatMap((on, x) => (on === '1'
     ? [[(i * 6 - (i > 5 ? 4 : 0) + x) * CELL_W - TITLE_W / 2, TITLE_H / 2 - (y + 1) * CELL_H]] : []))));
-function title(n) {
+// or on two lines, where one does not fit: the second word under the first
+const STACK_W = 29 * CELL_W, STACK_H = 16 * CELL_H;
+const stackedCells = titleCells.map(([x, y]) => [x, y, x + TITLE_W / 2 > 30 * CELL_W ? 1 : 0]).map(([x, y, second]) => [
+  x + TITLE_W / 2 - STACK_W / 2 - second * 32 * CELL_W, y - TITLE_H / 2 + STACK_H / 2 - second * 9 * CELL_H]);
+function title(n, stacked) {
+  const cells = stacked ? stackedCells : titleCells;
   return build(n, 1, [[1, (r) => {
-    const [x, y] = titleCells[pickOf(r, titleCells.length)];
+    const [x, y] = cells[pickOf(r, cells.length)];
     return [x + (0.03 + r() * 0.94) * CELL_W, y + (0.03 + r() * 0.94) * CELL_H, 0];
   }]]);
 }
@@ -396,38 +401,69 @@ const banner = (halfW, halfH, glyph) => {
 // down the left margin, under the heading; its entries are written to its right
 const margin = (halfW) => [-halfW * 0.84 + 0.3, 0.3, 1];
 
+// Where they sit on a small screen (NARROW), as fitted to the page: `on` turns a place on screen in CSS px into
+// world units, `px` is one CSS px in them, and `page` holds what main.js measured (see `measure` there).
+const small = {
+  // over the landing text, from the same left edge, snapped to the glyph grid
+  title: ({ on, glyph, halfW, halfH, stacked, page }) => {
+    const s = (2 * glyph.w) / CELL_W, [w, h] = stacked ? [STACK_W, STACK_H] : [TITLE_W, TITLE_H];
+    const [x, y] = on(page.name.left, page.name.bottom), snap = (v, from, step) => from + Math.round((v - from) / step) * step;
+    return [snap(x, -halfW, glyph.w) + (w / 2) * s, snap(y, -halfH, glyph.h) + (h / 2) * s, s];
+  },
+  // each machine level with its line of the list, the cabinet running off the edge of the screen
+  rack: ({ on, px, width, page, far }) => {
+    const { top, row } = page.list;
+    let s = 0.7, near = 1;
+    for (let k = 0; k < 4; k++) { near = far / (far - (D / 2) * s); s = (row * px) / uh / near; } // its front is nearer than its middle, and looks larger for it
+    const [x, y] = on(Math.max(width * TUNE.rackLeft, page.list.right + 12), top + row * 5);
+    return [x / near + X * s, y / near, s];
+  },
+  // the dots spread down the space between the heading and the last line
+  timeline: ({ on, px, page }) => {
+    const { left, top, bottom } = page.log, s = Math.min(1.25, ((bottom - top) * px) / (ENTRIES[0] - ENTRIES[2])); // larger, and the dots reach the text
+    const [x, y] = on(left, top);
+    return [x, y - ENTRIES[0] * s, s];
+  },
+  // the whole of it, from Cristo Rei to the near tower, across the foot of the screen
+  bridge: ({ on, width, halfW, page }) => {
+    const s = Math.max(TUNE.bridgeSmall, Math.min(TUNE.bridgeScale, halfW / 9)), [, y] = on(0, page.height * TUNE.shoreSmall);
+    return [-0.8 * s, y - SEA_Y * s, s];
+  },
+};
+
 // In page order: one per <section>.
+//   place   where it sits on a wide screen, and `small` where on a narrow one
 //   spin    rotates fully (reads from any side); otherwise it sways, or with
 //           `still` stays flat so text can sit on it
 //   gain    brightness: below 1 where points are packed tight, well above to burn a shape solid
+//   gainSmall  the same on a small screen, if it differs
 //   crisp   hard edges, for a shape that sits exactly on the glyph grid
 //   solid   burnt in bright enough to be drawn in one chosen glyph (scene.js SOLID)
 //   calm    the points hold dead still, so nothing gives the swarm away
 //   attract the points lean towards the pointer, the more steeply the closer it is
-//   bridge  the bridge by night: its groups are lit and moved in the shader (see `bridge`),
-//           and it keeps its place on narrow screens too
+//   bridge  the bridge by night: its groups are lit and moved in the shader (see `bridge`)
 //   entries the y of each entry of a log that main.js lays down one entry at a time
 //   labels  parts you can point at: a box of `size` around `at` that lights
 //           up its `group` on hover, captioned with `text` (or, with `copy`,
 //           the contents of that element of the page); a link if `href`, or
 //           with `pop` it opens the pop-up of that name
 
+export const NAME_W = 61 * 2; // the name on one line, in glyphs
 export const SHAPES = [
-  { make: title, place: banner, gain: 6, crisp: true, solid: true, still: true, calm: true, rides: true, overText: true, labels: [] },
+  { make: title, place: banner, small: small.title, gain: 6, crisp: true, solid: true, still: true, calm: true, rides: true, overText: true, labels: [] },
   // the projects: a machine each, own work on top, client work below
-  { make: rack, place: (halfW) => [halfW * TUNE.rackX, 0, TUNE.rackScale], crisp: true, calm: true, get gain() { return TUNE.rackGain; }, labels: [
+  { make: rack, small: small.rack, place: (halfW) => [halfW * TUNE.rackX, 0, TUNE.rackScale], crisp: true, calm: true, get gain() { return TUNE.rackGain; }, get gainSmall() { return TUNE.rackGain * TUNE.rackDim; }, labels: [
     [9, 'crm', 'Agentic CRM'], [8, 'donna', 'Donna'], [7, 'monitoring', 'Infrastructure monitoring'], [6, 'p2p', 'P2P torrent client'],
     [5, 'proxy', 'TCP load balancer'], [4, 'translator', 'Game translation layer'],
     [2, 'dengoclub', 'shop.dengoclub.pt'], [1, 'magdaleal', 'magdaleal.pt'], [0, 'criacovilha', 'criacovilha.pt'],
   ].map(([u, pop, text]) => ({ at: [0, unitY(u), D / 2], size: [W, uh * 0.8], group: u + 1, side: 'right', text, pop })) },
   // the text of each entry is the matching <li> of the page's own list (`copy`)
-  { make: timeline, place: margin, inPlace: true, still: true, calm: true, attract: true, entries: ENTRIES, overText: true, gain: 0.35, labels: ENTRIES.map((y, k) => ({
+  { make: timeline, place: margin, small: small.timeline, inPlace: true, still: true, calm: true, attract: true, entries: ENTRIES, overText: true, gain: 0.35, labels: ENTRIES.map((y, k) => ({
     at: [0, y, 0], size: [0.5, 0.5], group: k + 1, side: 'right', entry: true, copy: `#timeline li:nth-child(${k + 1})`,
     ...(k > 0 && { pop: ['iscte', 'siemens'][k - 1] }),
   })) },
-  // to the right of the text, the far shore `TUNE.horizon` of the way up the screen. On a
-  // narrow screen it shrinks until the whole bridge fits, and sits in the middle.
-  { make: bridge, place: (halfW, halfH) => {
+  // to the right of the text, the far shore `TUNE.horizon` of the way up the screen
+  { make: bridge, small: small.bridge, place: (halfW, halfH) => {
     const s = Math.min(TUNE.bridgeScale, halfW / 6.5);
     return [TUNE.bridgeX * (halfW - 6.5 * s), halfH * (2 * TUNE.horizon - 1) - SEA_Y * s, s];
   }, still: true, crisp: true, bridge: true, overText: true, get gain() { return TUNE.bridgeGain; }, labels: [] },

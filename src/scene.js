@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { SHAPES, RESERVE, HOLSTER, FILL, SEA_Y, SEA_DEPTH, STARS } from './shapes.js';
+import { SHAPES, NAME_W, RESERVE, HOLSTER, FILL, SEA_Y, SEA_DEPTH, STARS } from './shapes.js';
 import { onTone } from './tone.js';
-import { TUNE } from './tune.js';
+import { TUNE, NARROW } from './tune.js';
 
 const CELL_H = 9;            // glyph cell height in CSS px; smaller = denser
 const GLYPHS = ' .,:;-~+=*!?xo#%&$@';
@@ -257,10 +257,11 @@ const TRAIL_FRAG = /* glsl */ `
 `;
 
 // textColumn: an element as wide as the page's text column, which the cloud dims behind
-export function createScene(canvas, labelLayer, textColumn, onPick) {
-  const small = matchMedia('(max-width: 800px)').matches;
+// measure: where things are on the page, for the shapes to be fitted to on a small screen (main.js)
+export function createScene(canvas, labelLayer, textColumn, onPick, measure) {
+  const narrow = matchMedia(NARROW);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const count = small ? 16000 : 64000;
+  const count = narrow.matches ? 32000 : 64000;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const dpr = Math.min(devicePixelRatio, 2);
@@ -349,9 +350,13 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
   let textEdgeCss = 0; // where the text column ends
   let places = []; // per shape: [x, y, scale]
   let page = 0;    // one screen of scroll, in world units
+  // The size of the canvas, which on a phone is that of the screen with the browser's bars away: it holds
+  // still while they come and go, which `innerHeight` does not.
+  let width = 0, height = 0, stacked = false;
   function resize() {
-    const w = innerWidth, h = innerHeight;
-    renderer.setSize(w, h, false);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w !== width || h !== height) renderer.setSize(w, h, false); // (this clears it, so only when it must)
+    [width, height] = [w, h];
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     asciiMat.uniforms.uRes.value.set(canvas.width, canvas.height);
@@ -359,13 +364,21 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     const tw = Math.round((canvas.width / cw) * 2), th = Math.round((canvas.height / ch) * 2);
     for (const t of [target, ...wake]) t.setSize(tw, th);
     trailMat.uniforms.uSize.value.set(tw, th);
-    const wide = camera.aspect > 1.15;
+    const wide = !narrow.matches;
     const halfH = tanHalf * camera.position.z, halfW = halfH * camera.aspect;
     page = halfH * 2;
-    // narrow screens: every shape sits small behind the text
-    const perUnit = h / page; // CSS px per world unit
-    const glyph = { w: cw / dpr / perUnit, h: ch / dpr / perUnit };
-    places = SHAPES.map((s) => (wide || s.bridge ? s.place(halfW, halfH, glyph) : [0, 0, Math.max(0.45, camera.aspect * 0.95)]));
+    const px = page / h; // a CSS px in world units
+    const glyph = { w: (cw / dpr) * px, h: (ch / dpr) * px };
+    const stack = !wide && (NAME_W * cw) / dpr > w - 48;
+    if (stack !== stacked) { // the name on two lines, or back on one
+      stacked = stack;
+      posAttrs[0].copyArray(SHAPES[0].make(count, stacked).positions).needsUpdate = true;
+    }
+    if (wide) places = SHAPES.map((s) => s.place(halfW, halfH, glyph));
+    else {
+      const fit = { on: (x, y) => [x * px - halfW, halfH - y * px], px, glyph, halfW, halfH, width: w, stacked, far: CAMERA_Z, page: measure() };
+      places = SHAPES.map((s) => s.small(fit));
+    }
     textEdgeCss = wide ? textColumn.getBoundingClientRect().right : 0;
     asciiMat.uniforms.uTextEdge.value = Math.max(1, textEdgeCss * (canvas.width / w));
     cloudMat.uniforms.uTextNdc.value = wide ? (textEdgeCss / w) * 2 - 1 : -2;
@@ -375,13 +388,14 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
 
   const mouse = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => {
-    mouse.x = (e.clientX / innerWidth) * 2 - 1;
-    mouse.y = (e.clientY / innerHeight) * 2 - 1;
+    mouse.x = (e.clientX / width) * 2 - 1;
+    mouse.y = (e.clientY / height) * 2 - 1;
     mouse.seen = true;
   });
 
   /* the parts you can point at */
-  let hot = null;
+  let over = null, picked = null; // the part under the pointer, and the one the page points at (`point`)
+  let hot = null;                 // the one that is lit: the first of them that is on screen
   const pins = SHAPES.flatMap((shape, index) => shape.labels.map((label) => {
     const el = document.createElement(label.href ? 'a' : label.pop ? 'button' : 'span');
     if (label.pop) el.addEventListener('click', () => onPick(label.pop, el.getBoundingClientRect()));
@@ -393,8 +407,8 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     el.append(caption);
     labelLayer.append(el);
     const pin = { el, shape, index, pop: label.pop, group: label.group, size: label.size, at: new THREE.Vector3(...label.at) };
-    el.addEventListener('pointerenter', () => { hot = pin; });
-    el.addEventListener('pointerleave', () => { if (hot === pin) hot = null; });
+    el.addEventListener('pointerenter', () => { over = pin; });
+    el.addEventListener('pointerleave', () => { if (over === pin) over = null; });
     return pin;
   }));
   const pinned = new THREE.Vector3();
@@ -407,8 +421,9 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
   // which entry is running (it breathes; 0 for none), and how many have passed (their dots are filled)
   let grown = -1e3, running = 0, passed = 99;
   let railOn = false; // the scrollbar's bees have been called over
-  const angle = (shape, t) => (shape.spin ? t * 0.14 : shape.still ? 0 : Math.sin(t * 0.4) * TUNE.sway);
+  const angle = (shape, t) => (shape.spin ? t * 0.14 : shape.still ? 0 : Math.sin(t * 0.4) * TUNE.sway * (narrow.matches ? 0.4 : 1));
   const lerp = THREE.MathUtils.lerp;
+  const gainOf = (shape) => (narrow.matches && shape.gainSmall) || (shape.gain ?? 1);
 
   let arrived = null; // when the first frame was drawn
   function frame(ms) {
@@ -437,7 +452,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     u.uMix.value = mix;
     u.uTime.value = t;
     u.uEnter.value = still ? 1 : Math.min(1, (ms - arrived) / (TUNE.enter * 1000));
-    u.uGain.value = (small ? 0.26 : 0.066) * lerp(from.gain ?? 1, to.gain ?? 1, mix);
+    u.uGain.value = (4200 / count) * lerp(gainOf(from), gainOf(to), mix);
     // `crisp` shapes draw each point half a glyph wide, so nothing bleeds into the next cell
     u.uSize.value = lerp(from.crisp ? 1 : 2, to.crisp ? 1 : 2, mix);
     u.uOffFrom.value.set(...at(seg), 0);
@@ -468,6 +483,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     u.uRotTo.value = angle(to, t);
     u.uScaleFrom.value = places[seg][2];
     u.uScaleTo.value = places[seg + 1][2];
+    hot = over ?? (picked?.seen ? picked : null);
     if (hot) {
       u.uHot.value = hot.group;
       u.uHotSide.value = hot.index === seg ? 0 : 1; // which of the two shapes in play is the hovered one
@@ -484,7 +500,7 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     asciiMat.uniforms.uSolid.value = (mix < 0.5 ? from : to).solid ? 1 : 0;
     asciiMat.uniforms.uTextFade.value = lerp(from.overText ? 0 : 1, to.overText ? 0 : 1, mix);
     // a `still` shape is locked flat: no tilt, no following the pointer
-    const free = lerp(from.still ? 0 : 1, to.still ? 0 : 1, mix);
+    const free = narrow.matches ? 0 : lerp(from.still ? 0 : 1, to.still ? 0 : 1, mix); // nor does one fitted to the page
     cloud.rotation.y += (mouse.x * 0.25 * free - cloud.rotation.y) * 0.05;
     cloud.rotation.x += ((0.12 + mouse.y * 0.12) * free - cloud.rotation.x) * 0.05;
 
@@ -498,12 +514,13 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
       pinned.applyMatrix4(cloud.matrixWorld);
       const depth = camera.position.z - pinned.z;
       pinned.project(camera);
-      const px = (pinned.x + 1) / 2 * innerWidth, py = (1 - pinned.y) / 2 * innerHeight;
+      const px = (pinned.x + 1) / 2 * width, py = (1 - pinned.y) / 2 * height;
       // nothing clickable ever sits on top of the text column
-      const visible = show > 0.02 && (pin.shape.overText || px > textEdgeCss + 40);
+      const visible = show > 0.02 && (narrow.matches || pin.shape.overText || px > textEdgeCss + 40);
       pin.el.style.visibility = visible ? 'visible' : 'hidden';
-      if (!visible) { if (hot === pin) hot = null; continue; }
-      const perUnit = (innerHeight / 2 / (tanHalf * depth)) * scale;
+      pin.seen = visible;
+      if (!visible) { if (over === pin) over = null; continue; }
+      const perUnit = (height / 2 / (tanHalf * depth)) * scale;
       const w = pin.size[0] * perUnit, h = pin.size[1] * perUnit;
       pin.el.style.opacity = show * THREE.MathUtils.clamp(1.9 - depth * 0.12, 0.3, 1);
       pin.el.style.width = `${w}px`;
@@ -531,16 +548,16 @@ export function createScene(canvas, labelLayer, textColumn, onPick) {
     // light up the part that opens the pop-up `name`, as if it were hovered; null to let go
     // where the scrollbar's thumb is, in CSS px: its centre line, top and height;
     // `on` sends its bees over, and they stay
-    setThumb(x, top, height, on) {
+    setThumb(x, top, long, on) {
       railOn ||= on;
       const cell = cw / dpr; // snapped to a glyph column: one lit column, not two half-lit ones
       const cx = (Math.floor(x / cell) + 0.5) * cell;
       const u = cloudMat.uniforms;
-      u.uRail.value.set((cx / innerWidth) * 2 - 1, 1 - (top / innerHeight) * 2, 1 - ((top + height) / innerHeight) * 2);
-      u.uPx.value.set(2 / innerWidth, 2 / innerHeight);
-      u.uRailLight.value = (0.67 * height) / CELL_H / Math.max(1, railCount); // about half-bright glyphs, however long the thumb
+      u.uRail.value.set((cx / width) * 2 - 1, 1 - (top / height) * 2, 1 - ((top + long) / height) * 2);
+      u.uPx.value.set(2 / width, 2 / height);
+      u.uRailLight.value = (0.67 * long) / CELL_H / Math.max(1, railCount); // about half-bright glyphs, however long the thumb
     },
     setRun(y, entry, done) { grown = y; running = entry; passed = done; },
-    point(name) { hot = name ? pins.find((pin) => pin.pop === name) ?? null : null; },
+    point(name) { picked = name ? pins.find((pin) => pin.pop === name) ?? null : null; },
   };
 }

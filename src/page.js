@@ -2,6 +2,7 @@ import { drawArt } from './page-art.js';
 import { createRail } from './rail.js';
 import { beeTone } from './tone.js';
 import { PROJECTS } from './projects.js';
+import { enlargeable } from './enlarge.js';
 
 const slug = document.querySelector('canvas.art').dataset.art;
 const here = PROJECTS.findIndex(([name]) => name === slug);
@@ -28,8 +29,12 @@ document.querySelector('.post footer .crumb').insertAdjacentHTML('beforebegin', 
     <li><a href="./${name}.html"><canvas data-art="${name}" aria-hidden="true"></canvas><strong>${title}</strong><span>${about}</span></a></li>`).join('')}
   </ul>
 </nav>`);
-drawArt(document.querySelector('canvas.art'));
+const small = matchMedia('(max-width: 800px)').matches;
+drawArt(document.querySelector('canvas.art'), small ? 6 : 9);
 for (const card of document.querySelectorAll('.more canvas')) drawArt(card, 6);
+
+const video = document.querySelector('.post video');
+if (video && enlargeable([video])) video.insertAdjacentHTML('afterend', '<p class="note">Tap the video to see it full screen.</p>');
 
 // The home page's scrollbar. There its thumb is made of the big swarm's bees; here it has a few of its own.
 document.body.insertAdjacentHTML('beforeend', '<div id="rail" class="bees" aria-hidden="true"><canvas></canvas><pre></pre><b></b><span></span></div>');

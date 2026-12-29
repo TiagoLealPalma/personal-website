@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tiago Palma, software engineer</title>
-  <meta name="description" content="Tiago Palma is a software engineer at Siemens. Side projects, freelance work and CV.">
+  <title>Tiago Palma, software engineer trainee</title>
+  <meta name="description" content="Tiago Palma is a software engineer trainee at Siemens. Side projects, freelance work and CV.">
   <meta name="theme-color" content="#030201">
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -16,7 +16,7 @@
     <section id="top" data-label="tiago">
       <div class="col">
         <h1>Tiago Palma</h1>
-        <p class="lead">Software engineer at Siemens. I work across the stack, from backend and tooling to the web, and build agent-driven products on the side.</p>
+        <p class="lead">Software engineer trainee at Siemens. I work across the stack, from backend and tooling to the web, and build agent-driven products on the side.</p>
         <p class="links">
           <a href="#projects">Projects</a>
           <a href="https://github.com/TiagoLealPalma">GitHub</a>
@@ -51,7 +51,7 @@
         <ol class="deploys">
           <li><strong>High school</strong> <em>done</em><span>where it started</span><time>until 2022</time></li>
           <li><strong>ISCTE, University Institute of Lisbon</strong> <em>done</em><span>BSc · IT and Business Management · 4 years</span><time>2022 to 2026</time></li>
-          <li><strong>Siemens</strong> <em class="current">current</em><span>software engineer · Corroios · since 2026</span><time>now</time></li>
+          <li><strong>Siemens</strong> <em class="current">current</em><span>software engineer trainee · Corroios · since 2026</span><time>now</time></li>
         </ol>
         <p class="stack">The details are in the <a href="./Tiago-Palma-CV.pdf">CV</a>.</p>
       </div>
@@ -66,7 +66,7 @@
     </section>
   </main>
 
-  <dialog id="pop">
+  <dialog id="pop" tabindex="-1" autofocus>
     <canvas id="frame" aria-hidden="true"></canvas>
     <article data-pop="crm">
       <video src="./media/crm.mp4" muted loop playsinline preload="metadata" aria-label="Screen recording of the CRM with demo data: a request to the assistant for price reports, the question it asks back, the drafts it prepares, then a tour of the sales pipelines"></video>
@@ -87,7 +87,12 @@
       </div>
     </article>
     <article data-pop="p2p">
-      <div class="shot">Demo video</div>
+      <div>
+        <div class="figure" data-figure="p2p" role="img" aria-label="How a download works: a search goes to every connected peer, then each peer takes the next block nobody has claimed, so a fast peer sends more of them, and the blocks are put back in order">
+          <span style="left: 17.5%; top: 18.9%">you</span><span style="left: 85.0%; top: 15.6%">fast peer</span><span style="left: 85.0%; top: 50.0%">peer</span><span style="left: 85.0%; top: 84.4%">slow peer</span>
+        </div>
+        <p class="say" aria-hidden="true"></p>
+      </div>
       <div class="about">
         <h3>P2P torrent client</h3>
         <p>File sharing with no central server or tracker, inspired by BitTorrent. Files are split into blocks and fetched from several peers at once; peers find each other, and each other's files, through the peers they already know.</p>
@@ -96,7 +101,12 @@
       </div>
     </article>
     <article data-pop="proxy">
-      <div class="shot">Demo video</div>
+      <div>
+        <div class="figure" data-figure="proxy" role="img" aria-label="How connections are shared: each goes to the next of three backends in turn; when one stops answering it is skipped and retried until it returns">
+          <span style="left: 11.9%; top: 50.0%">clients</span><span style="left: 42.5%; top: 41.1%">proxy</span><span style="left: 80.6%; top: 15.6%">backend 1</span><span style="left: 80.6%; top: 50.0%">backend 2</span><span style="left: 80.6%; top: 84.4%">backend 3</span>
+        </div>
+        <p class="say" aria-hidden="true"></p>
+      </div>
       <div class="about">
         <h3>TCP load balancer</h3>
         <p>A reverse proxy that works below HTTP: it takes TCP connections, hands each to the next healthy backend in turn, and keeps retrying the ones that went down until they answer again. A work in progress.</p>
@@ -105,7 +115,12 @@
       </div>
     </article>
     <article data-pop="translator">
-      <div class="shot">Demo video</div>
+      <div>
+        <div class="figure" data-figure="translator" role="img" aria-label="How a language switch works: each label on the game screen finds its row in the spreadsheet and takes the phrase from the column of the language picked">
+          <span style="left: 10.9%; top: 22.2%">English</span><span style="left: 27.8%; top: 22.2%">Português</span><span style="left: 44.7%; top: 22.2%">Français</span><span style="left: 11.6%; top: 42.2%">Play</span><span style="left: 28.4%; top: 42.2%">Jogar</span><span style="left: 45.3%; top: 42.2%">Jouer</span><span style="left: 11.6%; top: 57.8%">Load</span><span style="left: 28.4%; top: 57.8%">Carregar</span><span style="left: 45.3%; top: 57.8%">Charger</span><span style="left: 11.6%; top: 73.3%">Quit</span><span style="left: 28.4%; top: 73.3%">Sair</span><span style="left: 45.3%; top: 73.3%">Quitter</span><span style="left: 81.9%; top: 22.2%">game</span><span style="left: 81.9%; top: 42.2%" data-word></span><span style="left: 81.9%; top: 57.8%" data-word></span><span style="left: 81.9%; top: 73.3%" data-word></span>
+        </div>
+        <p class="say" aria-hidden="true"></p>
+      </div>
       <div class="about">
         <h3>Game translation layer</h3>
         <p>A translation layer for a Unity game. Every phrase lives in one spreadsheet, a column per language, and the text on screen switches language the moment the player picks another.</p>
@@ -131,7 +146,12 @@
       </div>
     </article>
     <article data-pop="magdaleal">
-      <div class="shot">Demo video</div>
+      <div>
+        <div class="figure" data-figure="magdaleal" role="img" aria-label="How a listing is copied: a link to the agency’s site fills in the new listing form, photos included, in Portuguese and English">
+          <span style="left: 21.2%; top: 7.8%">agency’s site</span><span style="left: 77.5%; top: 7.8%">new listing</span><span style="left: 68.8%; top: 48.9%">PT</span><span style="left: 86.2%; top: 48.9%">EN</span>
+        </div>
+        <p class="say" aria-hidden="true"></p>
+      </div>
       <div class="about">
         <h3>magdaleal.pt</h3>
         <p>A real-estate site in Portuguese and English. A Django REST API behind a React frontend.</p>
@@ -139,7 +159,12 @@
       </div>
     </article>
     <article data-pop="criacovilha">
-      <div class="shot">Demo video</div>
+      <div>
+        <div class="figure" data-figure="criacovilha" role="img" aria-label="How a deploy works: posts are kept in one file, and replacing the site with a new version leaves that file alone">
+          <span style="left: 11.2%; top: 26.7%">editor</span><span style="left: 50.0%; top: 13%">the site</span><span style="left: 50.0%; top: 21.5%" data-word></span><span style="left: 88.8%; top: 26.7%">deploy</span><span style="left: 81.2%; top: 77.8%">the file</span>
+        </div>
+        <p class="say" aria-hidden="true"></p>
+      </div>
       <div class="about">
         <h3>criacovilha.pt</h3>
         <p>A publishing site for a youth association in Covilhã, built with another developer. My part was the admin, moving it off a hosted CMS, and the deployment.</p>
@@ -172,9 +197,6 @@
       </div>
     </article>
     <article data-pop="siemens">
-      <div class="figure" data-figure="release" role="img" aria-label="A release moving through three stages: dev, release candidate, stable">
-        <span style="left: 17.5%; top: 50%">dev</span><span style="left: 50%; top: 50%">rc</span><span style="left: 82.5%; top: 50%">stable</span>
-      </div>
       <div class="about">
         <h3>Siemens</h3>
         <p>I work on the software around SICHARGE D, the fast charger for electric vehicles.</p>

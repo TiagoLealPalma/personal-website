@@ -1,9 +1,10 @@
 import { createScene } from './scene.js';
-import { TUNE, applyCss } from './tune.js';
+import { TUNE, NARROW, applyCss } from './tune.js';
 import { SHAPES } from './shapes.js';
 import { createFrameSwarm } from './frame-swarm.js';
 import { createRail, clamp01, scrollRange } from './rail.js';
 import { createJump } from './jump.js';
+import { enlargeable } from './enlarge.js';
 import { FIGURES, drawFigure, FIGURE_W, FIGURE_H } from './figures.js';
 
 applyCss();
@@ -21,7 +22,24 @@ let jumpOpen = false;
 const menu = [...document.querySelectorAll('#projects .index button')];
 let picked = -1; // the project the scroll is on, while the list is held
 
+const narrow = matchMedia(NARROW);
+
 let scene = null;
+
+// Where the text stands that the shapes are fitted to on a small screen, in CSS px from the top of the
+// screen while its section is held there.
+function measure() {
+  const [top, projects, timeline] = sections.map((s) => s.querySelector('.col'));
+  const list = menu[0].getBoundingClientRect(), from = (col, el, edge) => el.getBoundingClientRect()[edge] - col.getBoundingClientRect().top;
+  const intro = timeline.querySelector('h2 + p'); // (not shown where there is no room for it)
+  const entry = projects.offsetHeight < 460 ? 34 : projects.offsetHeight < 640 ? 50 : 62; // half the height of an entry of the log
+  return {
+    height: projects.offsetHeight,
+    name: { left: top.offsetLeft, bottom: top.offsetTop - 32 },
+    list: { top: list.top - projects.getBoundingClientRect().top, row: list.height, right: Math.max(...menu.map((b) => b.firstElementChild.getBoundingClientRect().right)) },
+    log: { left: timeline.offsetLeft + 9, top: from(timeline, intro.offsetHeight ? intro : intro.previousElementSibling, 'bottom') + 16 + entry, bottom: from(timeline, timeline.querySelector('.stack'), 'top') - 8 - entry },
+  };
+}
 
 // Which section is centred, as a fraction: 2.5 = halfway from the 3rd to the
 // 4th. A section taller than the screen holds its whole number while you
@@ -92,12 +110,14 @@ function layout() {
 
 function update() {
   const pos = position();
-  scene?.setPosition(pos, (sections[1].offsetTop - sections[0].offsetTop) / innerHeight);
+  scene?.setPosition(pos, (sections[1].offsetTop - sections[0].offsetTop) / document.getElementById('ascii').clientHeight);
   const at = bar.update(sections[Math.round(pos)].dataset.label);
   scene?.setThumb(at.x, at.top, at.height, at.on);
   // scrolling through the held list points at each project in turn, as the pointer would
   const held = sections[1].offsetHeight - innerHeight, through = (scrollY - sections[1].offsetTop) / held;
-  const on = held > 0 && through > 0 && through < 1 ? Math.min(menu.length - 1, Math.floor(through * menu.length)) : -1;
+  // on a small screen one is always picked while the list is there: what it is about is written under the list
+  const listed = narrow.matches ? Math.abs(pos - 1) < 0.3 : through > 0 && through < 1;
+  const on = held > 0 && listed ? Math.floor(Math.min(0.999, clamp01(through)) * menu.length) : -1;
   if (on !== picked) {
     picked = on;
     menu.forEach((b, i) => b.classList.toggle('on', i === on));
@@ -125,13 +145,29 @@ function drawingFor() {
   const el = pop.querySelector('article:not([hidden]) .figure');
   if (!el) return null;
   const box = el.getBoundingClientRect(), figure = FIGURES[el.dataset.figure];
+  const seen = pop.getBoundingClientRect(), clip = [seen.top, narrow.matches ? pop.querySelector('.close').getBoundingClientRect().top : seen.bottom];
   const onScreen = ([x, y]) => [box.x + (x / FIGURE_W) * box.width, box.y + (y / FIGURE_H) * box.height];
-  return { points: drawFigure(figure, 3000).map(onScreen), paths: figure.paths.map((route) => route.map(onScreen)) };
+  // the still parts of a story are drawn thinly, so what moves stands out
+  if (figure.live) return { points: drawFigure(figure, 1300).map(onScreen), live: () => act(el, figure, box), clip };
+  return { points: drawFigure(figure, 3000).map(onScreen), clip };
+}
+// One moment of a story (stories.js): its words go into the page, and its blocks to the swarm.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let opened = 0;
+function act(el, figure, box) {
+  const { blocks, words = [], say } = figure.live(calm.matches ? figure.rest : Math.max(0, (performance.now() - opened) / 1000 - 1.4)); // 1.4 s for the swarm to arrive
+  const put = (at, text) => { if (at.textContent !== text) at.textContent = text; };
+  put(el.nextElementSibling, say);
+  el.querySelectorAll('[data-word]').forEach((at, i) => put(at, words[i]));
+  const kx = box.width / FIGURE_W, ky = box.height / FIGURE_H;
+  return blocks.map(([x, y, w, h]) => [box.x + x * kx, box.y + y * ky, w * kx, h * ky]);
 }
 function openPop(name, from) {
   for (const a of pop.querySelectorAll('[data-pop]')) a.hidden = a.dataset.pop !== name;
   pop.classList.remove('leaving');
+  opened = performance.now();
   pop.showModal();
+  pop.scrollTop = 0;
   pop.querySelector('article:not([hidden]) video')?.play();
   document.documentElement.classList.add('popped');
   frameSwarm.open(pop.getBoundingClientRect(), [from.x + from.width / 2, from.y + from.height / 2], drawingFor());
@@ -155,7 +191,10 @@ for (const b of document.querySelectorAll('[data-open]')) {
 pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('a, button')) closePop(); });
 pop.addEventListener('cancel', (e) => { e.preventDefault(); closePop(); }); // Esc
 pop.addEventListener('wheel', (e) => e.preventDefault(), { passive: false }); // the page behind stays put
-addEventListener('resize', () => { if (pop.open) frameSwarm.move(pop.getBoundingClientRect(), drawingFor()); });
+const follow = () => { if (pop.open) frameSwarm.move(pop.getBoundingClientRect(), drawingFor()); };
+addEventListener('resize', follow);
+pop.addEventListener('scroll', follow, { passive: true }); // a drawing moves with the text it is set in
+enlargeable(pop.querySelectorAll('video'));
 
 addEventListener('scroll', update, { passive: true });
 addEventListener('resize', layout);
@@ -165,10 +204,11 @@ layout();
 document.fonts.load('500 16px "IBM Plex Mono"').finally(() => {
   const canvas = document.getElementById('ascii');
   try {
-    scene = createScene(canvas, document.getElementById('pins'), document.querySelector('#projects .col'), openPop);
+    scene = createScene(canvas, document.getElementById('pins'), document.querySelector('#projects .col'), openPop, measure);
     rail.classList.add('bees');
   } catch {
     canvas.remove(); // no WebGL: the page is still all there, just without the cloud
+    document.documentElement.classList.add('flat');
   }
   update();
 });

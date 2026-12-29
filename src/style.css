@@ -24,7 +24,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-#ascii { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#ascii { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; z-index: 0; } /* lvh: it holds still while a phone's browser bars come and go */
 
 main { position: relative; z-index: 1; pointer-events: none; } /* so the cloud behind stays hoverable */
 
@@ -185,20 +185,24 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 /* detail: what it is on the left, the demo (or a drawing) on the right */
 #pop article { display: grid; grid-template-columns: 1fr 1.35fr; gap: 2.6rem; align-items: start; }
 #pop .about { order: -1; } /* what it is first, the demo to its right */
+/* nothing to show beside the text: one column, in a narrower pop-up */
+#pop:has(article:not([hidden]) > .about:only-child) { width: min(38rem, 88vw); }
+#pop article:has(> .about:only-child) { grid-template-columns: 1fr; }
 #pop article[hidden] { display: none; }
-/* .shot is the stand-in; swap it for <video src="./media/x.mp4" muted loop playsinline> (main.js plays it) */
-#pop .shot, #pop video { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--faint); }
+/* the demo is a <video src="./media/x.mp4" muted loop playsinline> (main.js plays it) or, with no recording, a .figure that acts it out (stories.js) */
+#pop video { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--faint); }
 #pop video { aspect-ratio: auto; height: auto; } /* a recording keeps its own shape */
 #pop .figure { width: 100%; aspect-ratio: 16 / 9; position: relative; } /* the swarm draws here */
 #pop .figure span { /* a caption laid over the drawing, centred on its left/top */
   position: absolute; transform: translate(-50%, -50%); font-size: 0.75rem; color: var(--dim); white-space: nowrap;
 }
+#pop .say { min-height: 3.2em; margin-top: 1rem; font-size: 0.8125rem; line-height: 1.6; color: var(--dim); } /* what a story is showing now: two lines, always */
 /* a job log: one line per step, status first */
 #pop .steps { list-style: none; margin-top: 1.4rem; font-size: 0.8125rem; line-height: 1.5; color: var(--ink); }
 #pop .steps li { display: grid; grid-template-columns: 5.6rem 1fr; padding: 0.45rem 0; border-top: 1px solid var(--faint); }
 #pop .steps b { font-weight: 400; color: var(--dim); }
 #pop .steps i { grid-column: 2; font-style: normal; color: var(--dim); }
-#pop .steps .now b { color: var(--bg); background: var(--ink); justify-self: start; padding: 0 0.4em; }
+#pop .steps .now b { color: var(--bg); background: var(--ink); place-self: start; padding: 0 0.4em; }
 /* a one-line step: its detail sits at the end of the line */
 #pop .steps .row { grid-template-columns: 5.6rem 1fr auto; padding: 0.32rem 0; }
 #pop .steps .row i { grid-column: 3; }
@@ -206,8 +210,6 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 #pop .steps .sum i { grid-column: 2; }
 #pop h4 { margin-top: 1.6rem; font-size: 0.8125rem; font-weight: 600; color: var(--ink); }
 #pop h4 + .steps { margin-top: 0.6rem; }
-#pop .shot { display: grid; place-items: center; font-size: 0.8125rem; color: var(--dim); }
-@media (max-width: 800px) { #pop article { grid-template-columns: 1fr; gap: 1.6rem; } }
 #pop h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 1rem; }
 #pop .close { margin-top: 1.8rem; }
 #pop button {
@@ -245,32 +247,116 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
   font-size: 0.6875rem; line-height: 12px; color: var(--dim); white-space: nowrap;
 }
 
-/* wide screens: the swarm spells the name, so the HTML heading steps aside */
-@media (min-width: 801px) {
-  /* the swarm draws the log and writes the entries beside it, so the list itself steps aside */
+/* the swarm spells the name, draws the log and writes its entries, so the HTML ones step aside (.flat: there is no swarm) */
+html:not(.flat) :is(#top h1, #timeline .deploys) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* the text column lies over the log; let clicks through to its entries */
+#timeline .col { pointer-events: none; }
+#timeline .col a { pointer-events: auto; }
+/* the list holds on screen while the scroll steps through it, a project at a time (main.js); 9 is how many there are */
+#projects { height: calc(100vh + 9 * var(--menu-step, 10vh)); align-items: flex-start; padding-block: 0; }
+#projects .col { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+#contact, #top { align-items: flex-start; }
+#top .lead { margin-top: 0; }
+.flat #top .lead { margin-top: 1.6rem; }
+.flat #timeline :is(.deploys, .stack) { margin-top: 1.8rem; }
+
+@media (min-width: 900.02px) and (min-height: 560px) {
   .in-place .col { top: var(--timeline-top, 12vh); left: 8vw; }
-  #timeline .deploys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  #timeline .stack { margin-top: var(--timeline-foot, 63vh); }
-  /* the text column lies over the log; let clicks through to its entries */
-  #timeline .col { pointer-events: none; }
-  #timeline .col a { pointer-events: auto; }
-  /* the list holds in the middle of the screen while the scroll steps through it, a project at a time (main.js); 9 is how many there are */
-  #projects { height: calc(100vh + 9 * var(--menu-step, 10vh)); align-items: flex-start; padding-block: 0; }
-  #projects .col { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+  html:not(.flat) #timeline .stack { margin-top: var(--timeline-foot, 63vh); }
   /* the last section's text sits high, clear of the scene drawn along its foot */
-  #contact { align-items: flex-start; padding-top: var(--contact-top, 20vh); }
-  #top { align-items: flex-start; padding-top: calc(30vh + 63px + 2.2rem); } /* clears the 63px banner */
-  #top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  #top .lead { margin-top: 0; }
+  #contact { padding-top: var(--contact-top, 20vh); }
+  #top { padding-top: calc(30vh + 63px + 2.2rem); } /* clears the 63px banner */
 }
 
-@media (max-width: 800px) {
-  #ascii { opacity: 0.4; }
-  section { padding: 5rem 2.75rem 5rem 1.5rem; }
+/* Phones, on end or on their side, and small tablets (NARROW in tune.js). The same scenes, fitted to the page: the shapes
+   take their places from this text (`measure` in main.js, `small` in shapes.js). svh is the screen with the browser's bars showing. */
+@media (max-width: 900px), (max-height: 559.98px) {
+  section { padding: 5rem 1.75rem 5rem 1.5rem; }
   .col { width: 100%; }
+  #rail { width: 1.25rem; }
   #rail span { display: none; }
-  #pins { display: none; }
+
+  #top { padding-top: calc(13svh + 144px + 2rem); } /* the name on two lines is 144px tall, on one 63 */
+  .scroll-hint { margin-top: 7svh; }
+
+  /* the list: a line each, level with its machine in the cabinet beside it; what the picked one is about is written underneath */
+  #projects { height: calc(100svh + 9 * var(--menu-step-small, 16vh)); }
+  #projects .col { --row: clamp(1.6rem, (100svh - 21rem) / 10, 3rem); height: 100svh; padding: 4rem 0 4.5rem; }
+  #projects h2 { margin-bottom: 0.7rem; }
+  #projects .col > p { font-size: 0.875rem; }
+  .index { position: relative; flex: none; margin-top: 1.4rem; border: 0; }
+  .index li:nth-child(7) { margin-top: var(--row); } /* the patch panel, between my own work and the clients' */
+  .index li:nth-child(7)::before { content: 'for clients'; position: absolute; transform: translateY(-100%); /* no `position` on the row: the text under the list is placed from the list */ line-height: var(--row); font-size: 0.75rem; color: var(--dim); }
+  .index button { display: flex; height: var(--row); padding: 0; border: 0; white-space: nowrap; }
+  .index strong { font-size: 0.875rem; }
+  .index button:not(.on) strong { color: var(--dim); }
+  .index button:not(.on) strong::before { width: 0; } /* a tapped row keeps :hover, which means nothing here */
+  .index button::after { content: none !important; }
+  .index span { display: none; position: absolute; top: calc(100% + 1.2rem); left: 0; right: 0; white-space: normal; font-size: 0.8125rem; line-height: 1.5; }
+  .index .on span { display: block; }
+  .index .on span::after { content: ' [ open ]'; color: var(--ink); white-space: nowrap; }
+  #pins button:not(.entry) { display: none; }
+
+  .in-place .col { top: 0; left: 1.5rem; width: calc(100vw - 3.25rem); height: 100svh; padding: 4rem 0 1.5rem; display: flex; flex-direction: column; }
+  .in-place h2 { margin-bottom: 0.7rem; }
+  .in-place .col > p { font-size: 0.875rem; }
+  html:not(.flat) #timeline .stack { margin-top: auto; }
+  #pins .entry b { left: 50%; margin-left: 30px; width: calc(100vw - 5.4rem); } /* from its dot to the scrollbar */
+  #pins .entry strong { font-size: 1rem; line-height: 1.3; }
+  #pins .entry b { line-height: 1.5; }
+  #pins .entry em { margin-left: 0; }
+  #pins .entry :is(span, time) { font-size: 0.75rem; }
+
+  #contact { padding-top: max(6rem, 17svh); }
+  .cta { white-space: nowrap; font-size: min(1rem, 4.1vw); }
+
+  #jump { --jump-side: 0.7rem; --jump-foot: 1.6rem; }
+
+  /* its name, the demo, then what it is; "Close" stays in reach while the rest scrolls */
+  #pop { width: min(38rem, 100vw - 3.4rem); max-height: calc(100svh - 3.4rem); padding: 1.3rem 1.3rem 0; overscroll-behavior: contain; background: rgb(3 2 1 / 0.94); }
+  #pop { scrollbar-width: none; }
+  #pop article { grid-template-columns: 1fr; gap: 1rem; }
+  #pop .about { display: contents; }
+  #pop .about > * { margin: 0; order: 1; }
+  #pop .about > h3 { order: -1; }
+  #pop .figure { aspect-ratio: 4 / 3; }
+  #pop .figure span { font-size: 0.5625rem; }
+  #pop [data-figure='grades'] span:last-child { left: 86% !important; top: 7% !important; }
+  #pop .say { margin-top: 0.6rem; }
+  #pop .steps li { grid-template-columns: 5rem 1fr; }
+  #pop .steps .row { grid-template-columns: 3.2rem 1fr auto; }
+  #pop > .close:not(#frame) { position: sticky; z-index: 1; bottom: 0; margin-top: 0.8rem; background: rgb(3 2 1); }
+  #pop .close button { width: 100%; padding: 1rem 0; text-align: left; }
 }
+@media (max-width: 900px) and (min-width: 640px), (max-height: 559.98px) and (min-width: 640px) {
+  #top { padding-top: calc(13svh + 63px + 2rem); }
+}
+/* short ones, down to a phone on its side */
+@media (max-height: 639.98px) and (max-width: 900px), (max-height: 559.98px) {
+  #projects .col { --row: clamp(1.45rem, (100svh - 13.5rem) / 10, 3rem); }
+  #projects .col > p, .in-place h2 + p { display: none; }
+  #pins .entry time { display: none; }
+}
+@media (max-height: 459.98px) {
+  #projects .col { --row: clamp(1.4rem, (100svh - 6rem) / 10, 3rem); padding: 0.6rem 0 2.4rem; }
+  #projects h2, .in-place h2 { font-size: 1.1rem; margin-bottom: 0; }
+  .index { margin-top: 0.2rem; }
+  .index span { top: calc(100% + 0.2rem); }
+  .in-place .col { padding: 0.6rem 0; }
+  #top .links { margin-top: 0.6rem; }
+  .scroll-hint { margin-top: 1rem; }
+  #contact { padding-top: 4.5rem; }
+}
+/* wide enough for the pop-up's two columns, if not much else */
+@media (max-height: 559.98px) and (min-width: 640px) {
+  #pop { width: calc(100vw - 3.4rem); }
+  #pop article:not(:has(> .about:only-child)) { grid-template-columns: 1fr 1.35fr; gap: 1.6rem; }
+  #pop .about { display: block; order: -1; }
+  #pop .about > * + * { margin-top: 0.8rem; }
+  #pop .figure { aspect-ratio: 16 / 9; }
+}
+@media (pointer: coarse) { #rail.on { pointer-events: none; } } /* a thumb scrolls the page itself, and starts at that edge */
+html.popped { overflow: hidden; }
 
 
 /* a project page: one column, set like a blog post */
@@ -288,7 +374,8 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .post section + section, .post footer { margin-top: 4.5rem; }
 .post h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.02em; margin-bottom: 1.3rem; }
 .post p { font-size: 1.0625rem; line-height: 1.85; color: var(--dim); }
-.post .note { margin: -3.2rem 0 4rem; font-size: 0.8125rem; } /* a caption, tucked up under the video */
+.post .note { margin: -3.2rem 0 4rem; font-size: 0.8125rem; }
+.post .note + .note { margin-top: -3.6rem; } /* a caption, tucked up under the video */
 .post p + p { margin-top: 1.4rem; }
 .post .opening p:first-child { font-size: 1.15rem; line-height: 1.75; color: var(--ink); }
 .post footer { padding-top: 2.5rem; border-top: 1px solid var(--faint); }
@@ -326,11 +413,12 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 #rail canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* a section's heading beside the thumb needs a margin to stand in */
 @media (max-width: 1500px) { .page #rail span { display: none; } }
-@media (max-width: 800px) { .post .art { height: 9rem; margin-top: 2rem; } .more ul { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .post .art { height: 7.5rem; margin: 1.4rem 0 1.8rem 50%; } .post header { margin-bottom: 2.4rem; } .post { padding-bottom: 5rem; } .more ul { grid-template-columns: 1fr; } }
 
 /* the timeline holds on screen while the scroll runs its pipeline (main.js) */
-@media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
-  #timeline { height: calc(100vh + var(--timeline-hold, 150vh)); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.flat) #timeline { height: calc(100vh + var(--timeline-hold, 150vh)); }
+  @media (max-width: 900px), (max-height: 559.98px) { html:not(.flat) #timeline { height: calc(100svh + var(--timeline-hold-small, 260vh)); } }
 }
 
 /* arriving: the landing text fades up, a line at a time, as the swarm settles into the name (scene.js) */
@@ -357,10 +445,9 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 }
 #jump.on { transform: translate(-50%, 0); visibility: visible; }
 .popped #jump { visibility: hidden; }
-#jump a { padding: 1.4rem 1.3rem var(--jump-tall, 2.6rem); color: var(--dim); text-decoration: none; transition: color 0.4s; }
+#jump a { padding: 1.4rem var(--jump-side, 1.3rem) var(--jump-foot, var(--jump-tall, 2.6rem)); color: var(--dim); text-decoration: none; transition: color 0.4s; }
 #jump a:hover, #jump a:focus-visible, #jump a[aria-current] { color: var(--ink); }
 #jump canvas { position: absolute; left: -40px; top: -40px; pointer-events: none; } /* MARGIN in jump.js */
-@media (max-width: 800px) { #jump a { padding-inline: 0.6rem; } }
 @media (prefers-reduced-motion: reduce) { #jump, #jump a { transition: none; } }
 
 /* where the menu's Timeline link lands: the end of the held section, a hair past it, with the pipeline already run */
