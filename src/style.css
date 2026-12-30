@@ -278,22 +278,20 @@ html:not(.flat) :is(#top h1, #timeline .deploys) { position: absolute; width: 1p
   #top { padding-top: calc(13svh + 144px + 2rem); } /* the name on two lines is 144px tall, on one 63 */
   .scroll-hint { margin-top: 7svh; }
 
-  /* the list: a line each, level with its machine in the cabinet beside it; what the picked one is about is written underneath */
-  #projects { height: calc(100svh + 9 * var(--menu-step-small, 16vh)); }
-  #projects .col { --row: clamp(1.6rem, (100svh - 21rem) / 10, 3rem); height: 100svh; padding: 4rem 0 4.5rem; }
+  /* the list: a line each, level with its machine in the cabinet beside it; what each is about is in its pop-up */
+  #projects { height: 100svh; }
+  #projects .col { --row: clamp(1.6rem, (100svh - 18rem) / 10, 3rem); height: 100svh; padding: 4rem 0 4.5rem; }
   #projects h2 { margin-bottom: 0.7rem; }
   #projects .col > p { font-size: 0.875rem; }
   .index { position: relative; flex: none; margin-top: 1.4rem; border: 0; }
   .index li:nth-child(7) { margin-top: var(--row); } /* the patch panel, between my own work and the clients' */
-  .index li:nth-child(7)::before { content: 'for clients'; position: absolute; transform: translateY(-100%); /* no `position` on the row: the text under the list is placed from the list */ line-height: var(--row); font-size: 0.75rem; color: var(--dim); }
+  .index li:nth-child(7)::before { content: 'for clients'; position: absolute; transform: translateY(-100%); line-height: var(--row); font-size: 0.75rem; color: var(--dim); }
   .index button { display: flex; height: var(--row); padding: 0; border: 0; white-space: nowrap; }
   .index strong { font-size: 0.875rem; }
-  .index button:not(.on) strong { color: var(--dim); }
-  .index button:not(.on) strong::before { width: 0; } /* a tapped row keeps :hover, which means nothing here */
+  .index button strong::before { width: 0 !important; } /* a tapped row keeps :hover, which means nothing here */
+  .index strong::after { content: ' →'; color: var(--dim); }
   .index button::after { content: none !important; }
-  .index span { display: none; position: absolute; top: calc(100% + 1.2rem); left: 0; right: 0; white-space: normal; font-size: 0.8125rem; line-height: 1.5; }
-  .index .on span { display: block; }
-  .index .on span::after { content: ' [ open ]'; color: var(--ink); white-space: nowrap; }
+  .index span { display: none; }
   #pins button:not(.entry) { display: none; }
 
   .in-place .col { top: 0; left: 1.5rem; width: calc(100vw - 3.25rem); height: 100svh; padding: 4rem 0 1.5rem; display: flex; flex-direction: column; }
@@ -339,7 +337,6 @@ html:not(.flat) :is(#top h1, #timeline .deploys) { position: absolute; width: 1p
   #projects .col { --row: clamp(1.4rem, (100svh - 6rem) / 10, 3rem); padding: 0.6rem 0 2.4rem; }
   #projects h2, .in-place h2 { font-size: 1.1rem; margin-bottom: 0; }
   .index { margin-top: 0.2rem; }
-  .index span { top: calc(100% + 0.2rem); }
   .in-place .col { padding: 0.6rem 0; }
   #top .links { margin-top: 0.6rem; }
   .scroll-hint { margin-top: 1rem; }

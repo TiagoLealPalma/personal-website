@@ -11,7 +11,7 @@ const PANEL = {
   },
   magnet: { magnetForce: [0, 0.4, 0.005], magnetReach: [0.2, 8, 0.05], magnetSpan: [0.1, 3, 0.05] },
   pipeline: { timelineHold: [50, 800, 10], stageRun: [0.2, 4, 0.05], stageTravel: [0.2, 3, 0.05], stageCount: [0.1, 1, 0.05] },
-  phone: { menuStepSmall: [5, 60, 1], timelineHoldSmall: [50, 800, 10], rackLeft: [0.3, 0.9, 0.01], rackDim: [0.05, 1, 0.01], bridgeSmall: [0.1, 0.6, 0.01], shoreSmall: [0.5, 0.95, 0.01] },
+  phone: { timelineHoldSmall: [50, 800, 10], rackLeft: [0.3, 0.9, 0.01], rackDim: [0.05, 1, 0.01], bridgeSmall: [0.1, 0.6, 0.01], shoreSmall: [0.5, 0.95, 0.01] },
   ripple: { rippleSize: [0, 0.2, 0.005], rippleSpeed: [0, 4, 0.05] },
   server: { rackGain: [0.5, 8, 0.1], rackX: [-0.5, 0.8, 0.01], rackScale: [0.5, 1.6, 0.01], sway: [0, 1, 0.01] },
   bridge: { bridgeGain: [0.01, 1, 0.01], bridgeX: [-0.9, 0.9, 0.01], horizon: [0, 0.5, 0.01], bridgeScale: [0.1, 0.6, 0.01], steel: [0, 4, 0.05] },

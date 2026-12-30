@@ -39,9 +39,9 @@ export const TUNE = {
   jumpBees: 84, jumpSize: 10, jumpBuzz: 3, jumpWeave: 5,
   // how long the menu takes to drop in (seconds), and how far below the words the pointer is still felt (rem)
   jumpDrop: 0.85, jumpTall: 3.5,
-  // phones and other small screens (NARROW): how much scrolling a project and the whole timeline take there (vh), how far across the
+  // phones and other small screens (NARROW): how much scrolling the whole timeline takes there (vh), how far across the
   // screen the server starts (a share of its width) and how bright it is (a share of rackGain), how large the bridge is, and how far down its far shore lies (a share of the height)
-  menuStepSmall: 16, timelineHoldSmall: 260, rackLeft: 0.65, rackDim: 0.3, bridgeSmall: 0.3, shoreSmall: 0.8,
+  timelineHoldSmall: 260, rackLeft: 0.65, rackDim: 0.3, bridgeSmall: 0.3, shoreSmall: 0.8,
   // how long a moving bee's wake lingers: 0 none, towards 1 for ever
   trail: 0.94,
   // layout, in vh: the gap above "scroll", the top of the timeline's text, the gap above its last line
@@ -55,7 +55,7 @@ export const TUNE = {
 };
 
 // the ones the stylesheet reads, as custom properties
-const CSS = { hintGap: '--hint-gap', timelineTop: '--timeline-top', linksGap: '--links-gap', menuStep: '--menu-step', contactTop: '--contact-top', timelineHold: '--timeline-hold', menuStepSmall: '--menu-step-small', timelineHoldSmall: '--timeline-hold-small', enter: '--enter', jumpDrop: '--jump-drop', jumpTall: '--jump-tall' };
+const CSS = { hintGap: '--hint-gap', timelineTop: '--timeline-top', linksGap: '--links-gap', menuStep: '--menu-step', contactTop: '--contact-top', timelineHold: '--timeline-hold', timelineHoldSmall: '--timeline-hold-small', enter: '--enter', jumpDrop: '--jump-drop', jumpTall: '--jump-tall' };
 export function applyCss() {
   for (const [key, name] of Object.entries(CSS)) document.documentElement.style.setProperty(name, `${TUNE[key]}${{ linksGap: 'rem', jumpTall: 'rem', enter: 's', jumpDrop: 's' }[key] ?? 'vh'}`);
 }

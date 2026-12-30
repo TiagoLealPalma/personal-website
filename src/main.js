@@ -115,9 +115,8 @@ function update() {
   scene?.setThumb(at.x, at.top, at.height, at.on);
   // scrolling through the held list points at each project in turn, as the pointer would
   const held = sections[1].offsetHeight - innerHeight, through = (scrollY - sections[1].offsetTop) / held;
-  // on a small screen one is always picked while the list is there: what it is about is written under the list
-  const listed = narrow.matches ? Math.abs(pos - 1) < 0.3 : through > 0 && through < 1;
-  const on = held > 0 && listed ? Math.floor(Math.min(0.999, clamp01(through)) * menu.length) : -1;
+  // (not on a small screen: there the list scrolls by like any other text)
+  const on = !narrow.matches && held > 0 && through > 0 && through < 1 ? Math.floor(through * menu.length) : -1;
   if (on !== picked) {
     picked = on;
     menu.forEach((b, i) => b.classList.toggle('on', i === on));
