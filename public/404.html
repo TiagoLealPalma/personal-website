@@ -2,29 +2,316 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Not found, Tiago Palma</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#030201">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <!-- served for an address at any depth, so everything it needs is in here or named from the root -->
   <style>
-    body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 0 max(1.5rem, 8vw); box-sizing: border-box; background: #030201; color: #ffe6c8; font: 1rem/1.8 "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-    p, h1 { margin: 0; font-size: 1rem; font-weight: 400; overflow-wrap: anywhere; }
-    .dim { color: #ad9c88; }
-    a { color: inherit; text-underline-offset: 4px; }
-    a:focus-visible { outline: 1px solid; outline-offset: 4px; }
-    i { display: inline-block; width: 0.55em; height: 1.05em; vertical-align: -0.15em; background: #e8892b; animation: blink 1.1s steps(1) infinite; }
+    body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 1.25rem max(1.25rem, 2vw); box-sizing: border-box; background: #030201; color: #ffe6c8; font: 1rem/1.5 "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    canvas { flex: none; display: block; width: 100%; height: 180px; }
+    @media (max-width: 600px), (max-height: 760px) { canvas { height: 100px; } }
+    @media (max-height: 460px) { canvas { display: none; } }
+    main { flex: 0 1 auto; min-height: 0; margin-top: auto; overflow-y: auto; scrollbar-width: none; }
+    p, h1, pre { margin: 0; font: inherit; overflow-wrap: anywhere; white-space: pre-wrap; }
+    pre { margin: 0.75rem 0; }
+    .dim, pre { color: #ad9c88; }
+    a { color: #ffe6c8; text-underline-offset: 4px; }
+    a:hover { color: #e8892b; }
+    a:focus-visible { outline: 1px solid; outline-offset: 2px; }
+    form { flex: none; display: flex; }
+    label { white-space: pre; }
+    form[hidden] { display: none; }
+    .line { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+    input { display: block; width: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: transparent; }
+    #ghost, i { position: absolute; top: 0; pointer-events: none; }
+    #ghost { color: #ad9c88; opacity: 0.7; }
+    i { width: 1ch; height: 100%; background: #e8892b; opacity: 0.35; }
+    input:focus ~ i { mix-blend-mode: difference; opacity: 1; animation: blink 1.1s steps(1) infinite; }
+    @media (hover: hover) and (pointer: fine) { form:not(:focus-within)::after { content: '-- NORMAL --'; color: #ad9c88; } }
     @keyframes blink { 50% { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { i { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { input:focus ~ i { animation: none; } }
+    @media (max-width: 600px) { pre span { display: none; } }
   </style>
 </head>
 <body>
-  <main>
+  <canvas aria-hidden="true"></canvas>
+  <main role="log" tabindex="-1">
     <p class="dim">~/tiago$ cd <span id="at">that-page</span></p>
     <h1>cd: no such file or directory</h1>
-    <p class="dim">~/tiago$ cd <a href="/">~/tiago</a> <i></i></p>
+    <p class="dim">~/tiago$ tree</p>
+    <pre id="tree"><a href="/">~/tiago</a>
+├── <a href="/#projects">projects</a>/
+│   ├── <a href="/projects/crm.html">crm</a>          <span>Agentic CRM</span>
+│   ├── <a href="/projects/donna.html">donna</a>        <span>Donna</span>
+│   ├── <a href="/projects/monitoring.html">monitoring</a>   <span>Infrastructure monitoring</span>
+│   ├── <a href="/projects/p2p.html">p2p</a>          <span>P2P torrent client</span>
+│   ├── <a href="/projects/proxy.html">proxy</a>        <span>TCP load balancer</span>
+│   ├── <a href="/projects/translator.html">translator</a>   <span>Game translation layer</span>
+│   ├── <a href="/projects/dengoclub.html">dengoclub</a>    <span>shop.dengoclub.pt</span>
+│   ├── <a href="/projects/magdaleal.html">magdaleal</a>    <span>magdaleal.pt</span>
+│   └── <a href="/projects/criacovilha.html">criacovilha</a>  <span>criacovilha.pt</span>
+├── <a href="/#timeline-run">timeline</a>         <span>how I got here</span>
+└── <a href="/#contact">contact</a>          <span>tiagolealpalma@outlook.com</span></pre>
+    <p id="hint" class="dim" hidden>Click a name to open it, or type. It is a shell: Tab completes, help lists the commands.</p>
   </main>
-  <script>document.getElementById('at').textContent = location.pathname.slice(1) || 'that-page';</script>
+  <form hidden>
+    <label for="cmd" class="dim">~/tiago$ </label>
+    <div class="line">
+      <input id="cmd" aria-label="Shell command" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <span id="ghost" aria-hidden="true"></span><i aria-hidden="true"></i>
+    </div>
+  </form>
+  <script src="/vim.js" defer></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const log = $('main'), form = $('form'), input = $('#cmd'), ghost = $('#ghost'), caret = $('i');
+    $('#at').textContent = location.pathname.slice(1) || 'that-page';
+    form.hidden = $('#hint').hidden = false;
+
+    // The file system, read off the tree on the page: a path to where it opens and what it is. Directories have names in them.
+    const HOME = '/home/guest', TOP = `${HOME}/tiago`;
+    const nodes = new Map([['/', { names: ['home'] }], ['/home', { names: ['guest'] }], [HOME, { names: ['tiago'] }], [TOP, { href: '/', names: [] }]]);
+    const under = (dir, name) => `${dir === '/' ? '' : dir}/${name}`;
+    for (const a of [...document.querySelectorAll('#tree a')].slice(1)) {
+      const href = a.getAttribute('href'), dir = href.startsWith('/projects/') ? `${TOP}/projects` : TOP;
+      nodes.get(dir).names.push(a.textContent);
+      nodes.set(under(dir, a.textContent), a.nextSibling.data.startsWith('/') ? { href, names: [] } : { href, about: a.nextElementSibling.textContent });
+    }
+    let cwd = TOP, before = TOP;
+    const prompt = () => `${cwd.startsWith(HOME) ? `~${cwd.slice(HOME.length)}` : cwd}$ `;
+    function resolve(typed) {
+      const at = typed.startsWith('/') ? [] : (/^~(\/|$)/.test(typed) ? HOME : cwd).split('/').filter(Boolean);
+      for (const part of typed.replace(/^~/, '').split('/')) {
+        if (part === '..') at.pop();
+        else if (part && part !== '.') at.push(part);
+      }
+      return `/${at.join('/')}`;
+    }
+
+    const print = (text, dim) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      if (dim) p.className = 'dim';
+      log.append(p);
+    };
+    const link = (path, text) => {
+      const { href } = nodes.get(path);
+      if (!href) return text;
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = text;
+      return a;
+    };
+    const slash = (path) => (nodes.get(path).names ? '/' : '');
+    function list(dir) {
+      const p = document.createElement('p');
+      for (const n of nodes.get(dir).names) p.append(link(under(dir, n), n), `${slash(under(dir, n))}  `);
+      log.append(p);
+    }
+    function tree(top, typed) {
+      const pre = document.createElement('pre');
+      pre.append(link(top, typed));
+      const column = 21 + 4 * [HOME, '/home', '/'].indexOf(top); // the higher it starts, the deeper the names sit
+      (function walk(dir, indent) {
+        const { names } = nodes.get(dir);
+        names.forEach((n, i) => {
+          const path = under(dir, n), { about } = nodes.get(path), last = i === names.length - 1;
+          pre.append(`\n${indent}${last ? '└' : '├'}── `, link(path, n), slash(path));
+          if (about) {
+            const span = document.createElement('span');
+            span.textContent = about;
+            pre.append(' '.repeat(column - indent.length - n.length), span);
+          } else walk(path, `${indent}${last ? ' ' : '│'}   `);
+        });
+      })(top, '');
+      log.append(pre);
+    }
+
+    const commands = ['cd', 'ls', 'cat', 'open', 'pwd', 'tree', 'help', 'clear', 'exit'];
+    function run(line) {
+      const [cmd, ...args] = line.split(/\s+/);
+      const arg = args.join(' ');
+      const fail = (why) => print(`${cmd}: ${arg && `${arg}: `}${why}`);
+      if (!commands.includes(cmd)) {
+        // a file runs like a program: by its name from the directory it is in, or by a path to it
+        const node = nodes.get(resolve(cmd));
+        if (node?.names && !/^\.+$/.test(cmd)) print(`${cmd}: is a directory, try cd ${cmd}`);
+        else if (node?.href && !node.names) location.href = node.href;
+        else print(`${cmd}: ${cmd.includes('/') ? 'no such file or directory' : 'command not found, try help'}`);
+        return;
+      }
+      const path = cmd === 'cd' && arg === '-' ? before : resolve(arg || (cmd === 'cd' ? '~' : '.'));
+      const node = nodes.get(path);
+      if (cmd === 'pwd') print(cwd);
+      else if (cmd === 'exit') location.href = '/';
+      else if (cmd === 'clear') log.replaceChildren();
+      else if (cmd === 'help') {
+        print([
+          'cd [dir]        change directory',
+          'ls [dir]        list what is in it',
+          'tree [dir]      the same, all the way down',
+          'pwd             where you are',
+          'crm, ./crm      open a file, from the directory it is in',
+          'projects/crm    or by its path, from anywhere above',
+          'open [path]     open the page of a file or a directory',
+          'cat <file>      what it is, and its address',
+          'clear, Ctrl-l   empty the screen',
+          'exit            go to the home page',
+          'Ctrl-c          drop the line',
+          'Esc             leave the prompt: j k gg G Ctrl-d Ctrl-u scroll, i types again',
+        ].join('\n'), true);
+      } else if (cmd === 'cat' && !arg) fail('which file?');
+      else if (!node) fail('no such file or directory');
+      else if (cmd === 'cd') {
+        if (!node.names) fail('not a directory');
+        else { [before, cwd] = [cwd, path]; $('label').textContent = prompt(); }
+      } else if (cmd === 'ls') { if (node.names) list(path); else print(arg); }
+      else if (cmd === 'tree') { if (node.names) tree(path, arg || '.'); else fail('not a directory'); }
+      else if (cmd === 'cat') { if (node.names) fail('is a directory'); else print(`${node.about}\n${location.origin}${node.href}`); }
+      else if (node.href) location.href = node.href; // open
+      else fail('no page for it');
+    }
+
+    // what the word being typed could still become: names in the directory it points into, and commands if it comes first
+    function matches() {
+      const words = input.value.trimStart().split(/\s+/), word = words.at(-1);
+      const head = word.slice(0, word.lastIndexOf('/') + 1), dir = resolve(head || '.');
+      let found = (nodes.get(dir)?.names ?? []).map((n) => head + n + slash(under(dir, n)));
+      if (words.length === 1) found.push(...commands);
+      else if (words.length > 2 || !['cd', 'ls', 'cat', 'open', 'tree'].includes(words[0])) found = [];
+      else if (['cd', 'tree'].includes(words[0])) found = found.filter((n) => n.endsWith('/'));
+      return { word, head, found: found.filter((n) => n.startsWith(word)) };
+    }
+
+    function draw() {
+      const { word, found } = matches();
+      const end = input.value.length, at = input.selectionStart;
+      ghost.textContent = at === end && found.length && word && !word.endsWith('/') ? found[0].slice(word.length) : '';
+      ghost.style.left = `calc(${end}ch - ${input.scrollLeft}px)`;
+      caret.style.left = `calc(${at}ch - ${input.scrollLeft}px)`;
+    }
+    const set = (value) => { input.value = value; input.setSelectionRange(value.length, value.length); draw(); };
+    const bottom = () => { log.scrollTop = log.scrollHeight; };
+    const echo = () => print(prompt() + input.value, true);
+
+    const past = [];
+    let back = 0;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const line = input.value.trim();
+      echo();
+      if (line) { past.push(line); run(line); }
+      back = past.length;
+      set('');
+      bottom();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && !e.shiftKey && e.key === 'l') { e.preventDefault(); run('clear'); return; }
+      // with text picked out, Ctrl-c is still copy
+      if (e.ctrlKey && !e.shiftKey && e.key === 'c' && input.selectionStart === input.selectionEnd && getSelection().isCollapsed) {
+        e.preventDefault();
+        print(`${prompt()}${input.value}^C`, true);
+        back = past.length;
+        set('');
+        bottom();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const { word, head, found } = matches();
+      // Tab on an empty line still moves the focus on, so the keyboard is never trapped
+      if (e.key === 'Tab' && !e.shiftKey && input.value.trim()) {
+        const shared = found.length ? found.reduce((a, b) => { while (!b.startsWith(a)) a = a.slice(0, -1); return a; }) : word;
+        if (found.length > 1 && shared === word) { echo(); print(found.map((n) => n.slice(head.length)).join('  ')); bottom(); }
+        else set(input.value.slice(0, input.value.length - word.length) + shared);
+      } else if (e.key === 'ArrowRight' && ghost.textContent) set(input.value + ghost.textContent);
+      else if (e.key === 'ArrowUp' && back > 0) set(past[--back]);
+      else if (e.key === 'Escape') input.blur();
+      else if (e.key === 'ArrowDown' && back < past.length) set(past[++back] ?? '');
+      else return;
+      e.preventDefault();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'i' || e.target === input || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      input.focus();
+    });
+    input.addEventListener('input', draw);
+    input.addEventListener('scroll', draw);
+    document.addEventListener('selectionchange', draw);
+    // a click anywhere types, as in a terminal, unless it was on a link or picking out text
+    document.addEventListener('click', (e) => { if (!e.target.closest('a') && getSelection().isCollapsed) input.focus(); });
+    addEventListener('resize', bottom);
+    draw();
+    bottom();
+    if (matchMedia('(pointer: fine)').matches) input.focus();
+  </script>
+  <script>
+    // 404 in block letters, held by a swarm: the bees fly in from both sides, settle, and a few never do.
+    // Same glyphs, grid and colour as the bees on the other pages (src/page-art.js, beeTone in src/tone.js).
+    {
+      const FOUR = ['#...#', '#...#', '#...#', '#####', '....#', '....#', '....#'];
+      const ZERO = ['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'];
+      const lit = FOUR.flatMap((row, y) => [...`${row}.${ZERO[y]}.${row}`].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
+      const CW = 5, CH = 9, RAMP = '.:-=+*x#%$', TAU = Math.PI * 2, BEES = 2600, STRAYS = 110;
+      const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const bees = Array.from({ length: BEES }, (_, i) => ({
+        cell: lit[i % lit.length], u: Math.random(), v: Math.random(), wait: Math.random() * 1.2,
+        side: Math.random() < 0.5 ? -1 : 1, from: Math.random(), phase: Math.random() * TAU, stray: i < STRAYS,
+      }));
+      let width = 0, height = 0;
+
+      function draw(t) {
+        // a letter's cell is a whole number of glyphs, and starts on one, so the edges stay sharp
+        const n = height > 150 ? 2 : 1, w = 2 * n * CW, h = n * CH;
+        const left = Math.round((width - 17 * w) / 2 / CW) * CW, top = Math.round((height - 7 * h) / 2 / CH) * CH;
+        const crowd = new Map();
+        const sharp = n === 1; // small letters: fewer strays, further out, and hardly any sway
+        for (const [i, b] of bees.entries()) {
+          if (sharp && b.stray && i > 35) continue;
+          const k = still ? 1 : Math.min(1, Math.max(0, (t - b.wait) / 1.3));
+          if (k <= 0) continue;
+          let x = left + (b.cell[0] + b.u) * w, y = top + (b.cell[1] + b.v) * h;
+          if (b.stray && !still) {
+            // round the letters on a loop of its own, dipping in and out of them
+            const a = b.phase + t * (0.25 + 0.5 * b.u) * b.side, far = 0.75 + 0.35 * b.v + 0.12 * Math.sin(t * 1.3 + b.phase * 5) + (sharp ? 0.4 : 0);
+            x = width / 2 + Math.cos(a) * 11 * w * far;
+            y = height / 2 + Math.sin(a) * 4.6 * h * far;
+          }
+          const e = 1 - (1 - k) ** 3, air = Math.sin(e * Math.PI), sway = still ? 0 : air * 14 + (b.stray ? 3 : sharp ? 0.3 : 1);
+          const out = b.side < 0 ? -20 : width + 20;
+          x = out + (x - out) * e + Math.sin(t * 6 + b.phase) * sway;
+          y = b.from * height + (y - b.from * height) * e + Math.cos(t * 5 + b.phase * 1.7) * sway;
+          if (x < 0 || y < 0) continue;
+          const key = Math.floor(x / CW) + Math.floor(y / CH) * 4096;
+          crowd.set(key, (crowd.get(key) ?? 0) + 1);
+        }
+        ctx.clearRect(0, 0, width, height);
+        ctx.font = `500 ${CH / 1.12}px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#ffca93';
+        for (const [key, count] of crowd) ctx.fillText(RAMP[Math.min(RAMP.length, count * 2) - 1], (key % 4096) * CW, Math.floor(key / 4096) * CH);
+      }
+      function fit() {
+        const dpr = Math.min(devicePixelRatio, 2);
+        width = canvas.clientWidth;
+        height = canvas.clientHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (still) draw(0);
+      }
+      addEventListener('resize', fit);
+      fit();
+      let begun;
+      if (!still) requestAnimationFrame(function frame(now) {
+        requestAnimationFrame(frame);
+        begun ??= now;
+        if (height) draw((now - begun) / 1000);
+      });
+    }
+  </script>
 </body>
 </html>

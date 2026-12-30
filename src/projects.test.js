@@ -38,3 +38,10 @@ test('the sitemap lists the home page and every project, at the address each pag
   const own = pages.map((page) => read(page).match(/rel="canonical" href="(.*?)"/)[1]);
   assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]).sort(), own.sort());
 });
+
+test('the tree on the 404 page lists every project, and only sections the home page has', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const lost = read('public/404.html');
+  assert.deepEqual([...lost.matchAll(/href="\/projects\/(\w+)\.html">\1</g)].map((m) => m[1]), PROJECTS.map(([slug]) => slug));
+  for (const [, id] of lost.matchAll(/href="\/#([\w-]+)"/g)) assert.ok(read('index.html').includes(`id="${id}"`), id);
+});
