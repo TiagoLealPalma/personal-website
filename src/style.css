@@ -159,7 +159,10 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 }
 .cta span { display: inline-block; margin-left: 0.4em; transition: transform 0.2s; }
 .cta:hover span, .cta:focus-visible span { transform: translateX(0.35rem); }
-#contact .links { margin-top: 1.6rem; }
+.icons { display: flex; margin: 0.9rem 0 0 -0.7rem; } /* pulled left by a link's padding, so the first icon lines up with the button */
+.icons a { padding: 0.7rem; color: var(--dim); transition: color 0.2s; }
+.icons a:is(:hover, :focus-visible) { color: var(--ink); }
+.icons svg { display: block; width: 1.4rem; height: 1.4rem; fill: currentColor; }
 #pop .about a + a { margin-left: 1.6rem; }
 
 .links { margin-top: 2.2rem; display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; }
