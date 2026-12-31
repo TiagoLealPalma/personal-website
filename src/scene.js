@@ -395,6 +395,8 @@ export function createScene(canvas, labelLayer, textColumn, onPick, measure) {
 
   /* the parts you can point at */
   let over = null, picked = null; // the part under the pointer, and the one the page points at (`point`)
+  let scrolled = -Infinity;       // when the page last moved
+  addEventListener('scroll', (e) => { scrolled = e.timeStamp; }, { passive: true });
   let hot = null;                 // the one that is lit: the first of them that is on screen
   const pins = SHAPES.flatMap((shape, index) => shape.labels.map((label) => {
     const el = document.createElement(label.href ? 'a' : label.pop ? 'button' : 'span');
@@ -407,7 +409,10 @@ export function createScene(canvas, labelLayer, textColumn, onPick, measure) {
     el.append(caption);
     labelLayer.append(el);
     const pin = { el, shape, index, pop: label.pop, group: label.group, size: label.size, at: new THREE.Vector3(...label.at) };
-    el.addEventListener('pointerenter', () => { over = pin; });
+    // an entry of the log calls its drawing in only when a mouse is moved onto it: not when the scroll
+    // brings it under a mouse at rest, nor for a finger that lands on it to scroll
+    if (label.entry) el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' && (e.movementX || e.movementY) && e.timeStamp - scrolled > 200) over = pin; });
+    else el.addEventListener('pointerenter', () => { over = pin; });
     el.addEventListener('pointerleave', () => { if (over === pin) over = null; });
     return pin;
   }));
